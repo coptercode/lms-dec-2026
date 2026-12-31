@@ -4,18 +4,16 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
 
 jobs:
   verify:
     runs-on: ubuntu-latest
-
     services:
       postgres:
         image: postgres:17-alpine
         env:
           POSTGRES_USER: lms
-          POSTGRES_PASSWORD: lms_ci_pass
+          POSTGRES_PASSWORD: lms_ci_password
           POSTGRES_DB: lms_test
         ports:
           - 5432:5432
@@ -24,19 +22,21 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-
     env:
-      DATABASE_URL: postgresql://lms:lms_ci_pass@localhost:5432/lms_test?schema=public
-      TEST_DATABASE_URL: postgresql://lms:lms_ci_pass@localhost:5432/lms_test?schema=public
-
+      NODE_ENV: test
+      DATABASE_URL: postgresql://lms:lms_ci_password@localhost:5432/lms_test?schema=public
+      TEST_DATABASE_URL: postgresql://lms:lms_ci_password@localhost:5432/lms_test?schema=public
+      JWT_ACCESS_SECRET: ci_only_jwt_secret_minimum_32_characters_long_0001
+      OTP_HMAC_SECRET: ci_only_otp_secret_minimum_32_characters_long_0002
+      STORAGE_SIGNING_SECRET: ci_only_storage_secret_minimum_32_characters_long_0003
+      PAYMENT_WEBHOOK_SECRET: ci_only_webhook_secret_minimum_32_characters_long_0004
+      MFA_ENCRYPTION_KEY: ci_only_mfa_encryption_key_minimum_32_chars_0005
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-
       - run: npm ci
       - run: npm run db:generate
       - run: npx prisma migrate deploy
@@ -45,3 +45,4 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      - run: npm audit --audit-level=high

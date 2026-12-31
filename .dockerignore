@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+node_modules
+dist
+storage
+tests
+docs
+coverage
+*.log
+*.bak
+*.dump
