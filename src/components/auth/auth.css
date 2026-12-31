@@ -1,0 +1,181 @@
+/* Scoped styles & lightweight animations for LMS AuthScreens */
+
+.auth-hero-bg {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(255, 107, 91, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 86% 82%, rgba(255, 107, 91, 0.14) 0%, transparent 40%),
+    radial-gradient(circle at 52% 45%, rgba(36, 58, 107, 0.65) 0%, transparent 60%),
+    linear-gradient(145deg, #0d1629 0%, #14213d 52%, #1d2f56 100%);
+}
+
+.auth-dot-pattern {
+  background-image: radial-gradient(rgba(244, 237, 237, 0.12) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.auth-form-bg {
+  background:
+    radial-gradient(circle at 92% 10%, rgba(255, 107, 91, 0.08) 0%, transparent 38%),
+    radial-gradient(circle at 8% 92%, rgba(20, 33, 61, 0.05) 0%, transparent 36%),
+    var(--lms-secondary, #f4eded);
+}
+
+.auth-glass-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 18px 40px -14px rgba(10, 18, 36, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+.auth-glass-card-dark {
+  background: rgba(20, 33, 61, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 18px 40px -14px rgba(10, 18, 36, 0.45), 0 0 0 1px rgba(244, 237, 237, 0.16);
+}
+
+.auth-form-shell {
+  box-shadow: 0 24px 60px -24px rgba(20, 33, 61, 0.18), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+}
+
+.auth-input {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid #e2dada;
+  background-color: #ffffff;
+  color: #14213d;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.auth-input:hover {
+  border-color: #cfc4c4;
+}
+
+.auth-input:focus {
+  outline: none;
+  border-color: #ff6b5b;
+  box-shadow: 0 0 0 3px rgba(255, 107, 91, 0.18);
+}
+
+.auth-primary-btn {
+  background: linear-gradient(135deg, #14213d 0%, #1f335e 100%);
+  color: #ffffff;
+  box-shadow: 0 12px 24px -10px rgba(20, 33, 61, 0.55);
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.auth-primary-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 28px -10px rgba(20, 33, 61, 0.65);
+  filter: brightness(1.06);
+}
+
+.auth-primary-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+@keyframes auth-float-y {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes auth-float-y-alt {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(7px);
+  }
+}
+
+@keyframes auth-glow-drift {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate(18px, -14px) scale(1.08);
+    opacity: 0.95;
+  }
+}
+
+@keyframes auth-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes auth-card-swap {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.auth-anim-float-1 {
+  animation: auth-float-y 5.2s ease-in-out infinite;
+}
+
+.auth-anim-float-2 {
+  animation: auth-float-y-alt 6.1s ease-in-out infinite;
+}
+
+.auth-anim-float-3 {
+  animation: auth-float-y 5.8s ease-in-out 0.6s infinite;
+}
+
+.auth-anim-float-4 {
+  animation: auth-float-y-alt 6.6s ease-in-out 0.3s infinite;
+}
+
+.auth-anim-float-5 {
+  animation: auth-float-y 5.5s ease-in-out 1s infinite;
+}
+
+.auth-anim-glow {
+  animation: auth-glow-drift 10s ease-in-out infinite;
+}
+
+.auth-anim-enter {
+  animation: auth-fade-up 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-anim-enter-delay {
+  animation: auth-fade-up 650ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.auth-anim-swap {
+  animation: auth-card-swap 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-anim-float-1,
+  .auth-anim-float-2,
+  .auth-anim-float-3,
+  .auth-anim-float-4,
+  .auth-anim-float-5,
+  .auth-anim-glow,
+  .auth-anim-enter,
+  .auth-anim-enter-delay,
+  .auth-anim-swap {
+    animation: none !important;
+  }
+
+  .auth-primary-btn,
+  .auth-input {
+    transition: none !important;
+  }
+}

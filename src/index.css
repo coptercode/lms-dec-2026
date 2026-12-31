@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Noto Sans Tamil", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-lms-primary: #14213D;
+  --color-lms-primary-hover: #0f1930;
+  --color-lms-secondary: #F4EDED;
+  --color-lms-accent: #FF6B5B;
+  --color-lms-accent-hover: #f25746;
+  --color-lms-bg: #F4EDED;
+  --color-lms-card: #FFFFFF;
+  --color-lms-text: #14213D;
+  --color-lms-muted: #64748B;
+  --color-lms-border: #E2DADA;
+  --color-lms-success: #16A34A;
+  --color-lms-warning: #F59E0B;
+  --color-lms-error: #DC2626;
+  --color-lms-info: #2563EB;
+}
+
+:root {
+  color-scheme: light;
+  --lms-primary: #14213D;
+  --lms-primary-hover: #0f1930;
+  --lms-secondary: #F4EDED;
+  --lms-accent: #FF6B5B;
+  --lms-accent-hover: #f25746;
+  --lms-bg: #F4EDED;
+  --lms-card: #FFFFFF;
+  --lms-text: #14213D;
+  --lms-muted: #64748B;
+  --lms-border: #E2DADA;
+  --lms-success: #16A34A;
+  --lms-warning: #F59E0B;
+  --lms-error: #DC2626;
+  --lms-info: #2563EB;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  font-family: "Inter", "Noto Sans Tamil", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background-color: var(--lms-secondary);
+  color: var(--lms-text);
+  overflow-x: clip;
+}
+
+/* Table headers consistently Midnight Navy outside Quiz Games */
+main table thead {
+  background-color: var(--lms-primary) !important;
+  color: #FFFFFF !important;
+}
+main table thead th {
+  color: #FFFFFF !important;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible visible focus rings */
+:focus-visible {
+  outline: 2px solid var(--lms-accent);
+  outline-offset: 2px;
+}
+
+/* Reduced motion support (OS preference + app toggle) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Low-bandwidth visual hint */
+.low-bandwidth img:not(.essential-media) {
+  filter: grayscale(40%);
+}
+
+/* Custom thin scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes slide-wave {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(18px); }
+}
+.anim-wave {
+  animation: slide-wave 3.2s ease-in-out infinite;
+}
+.anim-spin-slow {
+  animation: spin-slow 12s linear infinite;
+}
+
+/* Treasure Hunt Quiz subtle game animations */
+@keyframes key-pop-in {
+  0% { transform: scale(0.35) rotate(-25deg); opacity: 0; }
+  60% { transform: scale(1.12) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes key-fly-to-inventory {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  50% { transform: translate(110px, -40px) scale(0.75) rotate(20deg); opacity: 0.9; }
+  100% { transform: translate(220px, -85px) scale(0.25) rotate(45deg); opacity: 0; }
+}
+@keyframes chest-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.35); }
+  50% { box-shadow: 0 0 22px 6px rgba(245, 158, 11, 0.48); }
+}
+@keyframes confetti-fall {
+  0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(150px) rotate(360deg); opacity: 0; }
+}
+.anim-key-pop {
+  animation: key-pop-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.anim-key-fly {
+  animation: key-fly-to-inventory 0.95s ease-in forwards;
+}
+.anim-chest-glow {
+  animation: chest-glow 2.2s ease-in-out infinite;
+}
+.anim-confetti {
+  animation: confetti-fall 2.4s ease-out infinite;
+}
+
+/* Enhanced scoped Treasure Hunt Quiz animations */
+@keyframes qg-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes qg-sparkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.75) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.2) rotate(18deg); }
+}
+@keyframes qg-pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55); }
+  70% { box-shadow: 0 0 0 12px rgba(251, 191, 36, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+}
+@keyframes qg-option-pop {
+  0% { transform: scale(0.985); }
+  50% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+@keyframes qg-particle-rise {
+  0% { transform: translateY(8px) scale(0.8); opacity: 0; }
+  30% { opacity: 0.9; }
+  100% { transform: translateY(-28px) scale(1.1); opacity: 0; }
+}
+@keyframes qg-shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+.qg-float {
+  animation: qg-float 3.4s ease-in-out infinite;
+}
+.qg-sparkle {
+  animation: qg-sparkle 2.1s ease-in-out infinite;
+}
+.qg-pulse-ring {
+  animation: qg-pulse-ring 2s ease-out infinite;
+}
+.qg-option-pop {
+  animation: qg-option-pop 0.26s ease-out;
+}
+.qg-particle {
+  animation: qg-particle-rise 2.4s ease-out infinite;
+}
+.qg-path-shimmer {
+  stroke-dasharray: 10 12;
+  animation: qg-dash-flow 1.8s linear infinite;
+}
+@keyframes qg-dash-flow {
+  from { stroke-dashoffset: 44; }
+  to { stroke-dashoffset: 0; }
+}
