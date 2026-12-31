@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+logs/
+uploads/
+coverage/
+*.log
+*.backup
+# LMS private files
+private-media/
+backups/
+*.bak
+*.dump
+*.backup
+*.pem
+*.key
+*.pfx

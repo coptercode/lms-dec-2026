@@ -1,0 +1,25 @@
+export const LMS_ROLES = {
+  STUDENT: "STUDENT",
+  PARENT: "PARENT",
+  TEACHER: "TEACHER",
+  ACADEMIC_COORDINATOR: "ACADEMIC_COORDINATOR",
+  SCHOOL_ADMIN: "SCHOOL_ADMIN",
+  CONTENT_REVIEWER: "CONTENT_REVIEWER",
+  SUPER_ADMIN: "SUPER_ADMIN",
+  SUPPORT_AGENT: "SUPPORT_AGENT",
+} as const;
+
+export type LMSRole =
+  (typeof LMS_ROLES)[keyof typeof LMS_ROLES];
+
+export const ROLE_SCOPES = {
+  GLOBAL: "GLOBAL",
+  TENANT: "TENANT",
+  SCHOOL: "SCHOOL",
+  CAMPUS: "CAMPUS",
+  CLASS: "CLASS",
+  SUBJECT: "SUBJECT",
+} as const;
+
+export type RoleScope =
+  (typeof ROLE_SCOPES)[keyof typeof ROLE_SCOPES];
