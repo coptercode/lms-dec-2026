@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-teal-primary: #55B3A7;
+  --color-teal-deep: #257369;
+  --color-teal-soft: #EBF6F4;
+  --color-coral-accent: #FF7163;
+  --color-coral-deep: #C43B2E;
+  --color-coral-soft: #FFF1EF;
+  --color-yellow-accent: #F5BD08;
+  --color-yellow-deep: #7D5E00;
+  --color-yellow-soft: #FFF8E1;
+  --color-pink-accent: #F5B5BE;
+  --color-pink-deep: #963747;
+  --color-pink-soft: #FDF0F2;
+  --color-canvas: #F8F9FA;
+  --color-surface: #FFFFFF;
+  --color-ink: #19162F;
+  --color-ink-muted: #5A5770;
+  --shadow-card: 0 4px 20px -4px rgba(25, 22, 47, 0.06), 0 1px 3px rgba(25, 22, 47, 0.03);
+  --shadow-card-hover: 0 12px 28px -8px rgba(25, 22, 47, 0.1), 0 2px 6px rgba(25, 22, 47, 0.04);
+  --shadow-float: 0 12px 32px -6px rgba(37, 115, 105, 0.35), 0 4px 12px rgba(25, 22, 47, 0.08);
+}
+
+@layer base {
+  html,
+  body {
+    font-family: "Poppins", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background-color: #F8F9FA;
+    color: #19162F;
+    scroll-behavior: smooth;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid #257369;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.lms-card {
+  background-color: #FFFFFF;
+  border-radius: 20px;
+  border: 1px solid rgba(25, 22, 47, 0.06);
+  box-shadow: 0 4px 20px -4px rgba(25, 22, 47, 0.05), 0 1px 3px rgba(25, 22, 47, 0.025);
+}
+
+.lms-card-interactive {
+  background-color: #FFFFFF;
+  border-radius: 20px;
+  border: 1px solid rgba(25, 22, 47, 0.06);
+  box-shadow: 0 4px 20px -4px rgba(25, 22, 47, 0.05), 0 1px 3px rgba(25, 22, 47, 0.025);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lms-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -8px rgba(25, 22, 47, 0.09), 0 2px 6px rgba(25, 22, 47, 0.04);
+  border-color: rgba(85, 179, 167, 0.35);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.lms-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.lms-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lms-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(25, 22, 47, 0.14);
+  border-radius: 9999px;
+}
+
+.lms-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(25, 22, 47, 0.25);
+}

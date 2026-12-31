@@ -1,0 +1,26 @@
+{
+  "name": "lms-project",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "npm run dev --workspace=@lms/web",
+    "dev:api": "npm run dev --workspace=@lms/api",
+    "build": "npm run build --workspace=@lms/shared && npm run build --workspace=@lms/api && npm run build --workspace=@lms/web",
+    "build:shared": "npm run build --workspace=@lms/shared",
+    "build:api": "npm run build --workspace=@lms/api",
+    "build:web": "npm run build --workspace=@lms/web",
+    "typecheck": "npm run build --workspace=@lms/shared && npm run typecheck --workspace=@lms/shared && npm run typecheck --workspace=@lms/api && npm run typecheck --workspace=@lms/web",
+    "lint": "npm run typecheck",
+    "start:api": "npm run start --workspace=@lms/api",
+    "clean": "npm run clean --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

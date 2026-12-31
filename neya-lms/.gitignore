@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Backups & archives
+*.zip
+*.tar.gz
+*.tgz
+*.7z
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Confidential internal documents, reference specs & database dumps
+/reference/
+reference/
+internal-docs/
+docs/internal/
+confidential/
+secrets/
+*.sql
+*.sql.bak
+*.dump
+
+# Superseded prototype folder (if leftover cache exists)
+meadowbrook-lms/
