@@ -1,0 +1,28 @@
+@import "tailwindcss";
+/* Token names are kept so components need no changes; values are the new soft palette */
+@theme { --color-space:#2b2a33; --color-royal:#3f6699; --color-violet:#0f7c86; --color-magenta:#0f7c86; --color-cyan:#e3f4f5; --color-ink:#2b2a33; --font-display:"Plus Jakarta Sans",system-ui; --font-sans:"Plus Jakarta Sans",system-ui; }
+body { color: var(--color-ink); min-height: 100vh; background-color: #fbfcfe; background-image: linear-gradient(#e6edf5 1px, transparent 1px), linear-gradient(90deg, #e6edf5 1px, transparent 1px); background-size: 28px 28px; }
+.stars { display: none; }
+.card { @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm; }
+.btn { @apply min-h-11 cursor-pointer rounded-full bg-magenta px-6 text-sm font-semibold text-ink transition hover:brightness-95 disabled:opacity-50; }
+.field { @apply mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-ink; }
+.title { font-weight: 400; color: var(--color-violet); line-height: 1.1; text-transform: uppercase; }
+.title span { display: block; color: var(--color-ink); font-weight: 700; }
+.panel { @apply grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md md:grid-cols-2; }
+.art { @apply relative h-56 md:h-auto; min-height: 15rem; }
+.art svg { position: absolute; inset: 0; }
+.notes > :nth-child(3n+1) { background: #fdf3b8; }
+.notes > :nth-child(3n+2) { background: #d6ebfb; }
+.notes > :nth-child(3n) { background: #ffe0ec; }
+:focus-visible { outline: 3px solid var(--color-violet); outline-offset: 2px; }
+input[type=radio] { accent-color: var(--color-violet); }
+.notes > * { border: 2px solid #3b4a6b; box-shadow: 4px 4px 0 #3b4a6b33; }
+
+/* Final theme: white workspace, teal actions, vivid game tiles */
+body { background: #f6f7f9; font-size: 14px; }
+.btn { background: #0f7c86; color: #fff; text-transform: none; box-shadow: none; }
+.card { border-color: #eceef2; }
+.title, .title span { color: #1d2433; text-transform: none; font-weight: 700; }
+.panel { background: linear-gradient(110deg,#fff 45%,#e9f3fb); }
+.t0 { background: linear-gradient(135deg,#e64bb0,#b32fd1); } .t1 { background: linear-gradient(135deg,#ffa53d,#f4692a); }
+.t2 { background: linear-gradient(135deg,#5b7cf0,#4a3fc4); } .t3 { background: linear-gradient(135deg,#ff6b8a,#d93a7c); }
