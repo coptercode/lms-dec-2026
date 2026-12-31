@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoleCode {
+  STUDENT
+  PARENT
+  TEACHER
+  COORDINATOR
+  SCHOOL_ADMIN
+  CONTENT_REVIEWER
+  SUPER_ADMIN
+  SUPPORT
+}
+
+enum BoardCode {
+  TN_STATE
+  CBSE
+  ICSE
+  ISC
+}
+
+/// Tenant root representing an individual school institution.
+model School {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  campuses      Campus[]
+  academicYears AcademicYear[]
+  auditEvents   AuditEvent[]
+
+  @@index([isActive])
+}
+
+/// Physical or logical campus belonging to a school.
+model Campus {
+  id        String   @id @default(uuid()) @db.Uuid
+  schoolId  String   @db.Uuid
+  code      String
+  name      String
+  address   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+
+  @@unique([schoolId, code])
+  @@index([schoolId])
+  @@index([schoolId, isActive])
+}
+
+/// Global RBAC role catalogue.
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        RoleCode @unique
+  name        String
+  description String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+/// Global education board / council definition. ICSE and ISC are strictly separate contexts.
+model Board {
+  id           String   @id @default(uuid()) @db.Uuid
+  code         BoardCode @unique
+  name         String
+  jurisdiction String
+  description  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  boardClasses BoardClass[]
+}
+
+/// Global grade / class level (Classes 9 to 12).
+model Class {
+  id           String   @id @default(uuid()) @db.Uuid
+  level        Int      @unique
+  code         String   @unique
+  name         String
+  displayOrder Int      @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  boardClasses BoardClass[]
+}
+
+/// Explicit mapping of which classes each board supports.
+/// TN_STATE and CBSE: 9-12; ICSE: 9-10; ISC: 11-12.
+model BoardClass {
+  id        String   @id @default(uuid()) @db.Uuid
+  boardId   String   @db.Uuid
+  classId   String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  class Class @relation(fields: [classId], references: [id], onDelete: Restrict)
+
+  @@unique([boardId, classId])
+  @@index([boardId])
+  @@index([classId])
+}
+
+/// School-scoped academic year / session.
+model AcademicYear {
+  id        String   @id @default(uuid()) @db.Uuid
+  schoolId  String   @db.Uuid
+  label     String
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+  isCurrent Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+
+  @@unique([schoolId, label])
+  @@index([schoolId])
+  @@index([schoolId, isCurrent])
+}
+
+/// Append-only audit log enforced at the PostgreSQL layer via trigger.
+/// schoolId is nullable ONLY for platform-level actions (e.g. SUPER_ADMIN global config).
+model AuditEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  schoolId   String?  @db.Uuid
+  actorId    String?  @db.Uuid
+  actorRole  String?
+  action     String
+  entityType String
+  entityId   String?
+  reason     String?
+  metadata   Json?
+  requestId  String?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  school School? @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+  @@index([actorId, createdAt])
+}
