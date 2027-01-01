@@ -30,7 +30,6 @@ import {
   PasswordResetRequestBodySchema,
   ReauthBodySchema,
   RefreshBodySchema,
-  RegisterBodySchema,
   SessionIdParamSchema,
   SuspendUserBodySchema,
   UpsertConsentBodySchema,
@@ -127,16 +126,6 @@ export function createIdentityRouters(
         },
       ],
     });
-  });
-
-  authRouter.post('/register', strictAuthLimiter, async (req, res, next) => {
-    try {
-      const body = RegisterBodySchema.parse(req.body);
-      const result = await service.register(body, getRequestMeta(req));
-      res.status(201).json(result);
-    } catch (err) {
-      next(err);
-    }
   });
 
   authRouter.post('/login', strictAuthLimiter, async (req, res, next) => {
