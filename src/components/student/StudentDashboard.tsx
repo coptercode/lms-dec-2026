@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
-  Award,
-  BarChart3,
   BookOpen,
   Calendar,
   CheckCircle2,
@@ -28,16 +26,17 @@ import {
   YAxis,
 } from 'recharts';
 import { useLMS } from '../../context/LMSContext';
-import { useTreasureHunt } from '../../hooks/useTreasureHunt';
+import { getSubjectStats, useTreasureHunt } from '../../hooks/useTreasureHunt';
+import { ADVENTURE_SUBJECTS } from '../../data/treasureHuntData';
 import { BOARDS } from '../../data/boards';
 import { TIMETABLE_TODAY } from '../../data/mockData';
 import { t } from '../../data/i18n';
-import { Badge, Button, InlineAlert, ProgressBar } from '../ui/Primitives';
+import { Badge, Button, ProgressBar } from '../ui/Primitives';
 import {
   AcademicCalendarWidget,
   ChartCard,
   CompactFeedWidget,
-  DashboardHeader,
+
   PastelStatCard,
   SummaryDonutWidget,
 } from '../shared/DashboardWidgets';
@@ -66,19 +65,14 @@ const LEARNING_SERIES: Record<'Week' | 'Month' | 'Term', Array<{ label: string; 
 };
 
 export const StudentDashboard: React.FC = () => {
-  const { user, subjects, assignments, assessments, navigate, language } = useLMS();
-  const { progress } = useTreasureHunt();
+  const { user, subjects, assignments, assessments, navigate, language, lowBandwidth } = useLMS();
+  const { progress } = useTreasureHunt(user.id);
   const [period, setPeriod] = useState<'Week' | 'Month' | 'Term'>('Week');
-
-  const { collectedKeys, totalKeys } = Object.values(progress).reduce(
-    (acc, subj) => {
-      const units = Object.values(subj.units);
-      acc.totalKeys += units.length;
-      acc.collectedKeys += units.filter((u) => u.keyCollected).length;
-      return acc;
-    },
-    { collectedKeys: 0, totalKeys: 0 }
+  const collectedKeys = ADVENTURE_SUBJECTS.reduce(
+    (sum, subject) => sum + getSubjectStats(subject.id, progress).keysCollected,
+    0
   );
+  const totalKeys = ADVENTURE_SUBJECTS.reduce((sum, subject) => sum + subject.units.length, 0);
 
   const totalChapters = subjects.reduce((a, s) => a + s.chapters.length, 0);
   const completedChapters = subjects.reduce(
@@ -88,18 +82,6 @@ export const StudentDashboard: React.FC = () => {
   const pendingAssignments = assignments.filter(
     (a) => a.status === 'Not Started' || a.status === 'Draft'
   ).length;
-  const lockedBoundaryCh = subjects[0]?.chapters.find((c) => c.status === 'locked');
-
-  const quickActions = [
-    { label: t('mySubjects', language), icon: <BookOpen className="h-4 w-4" />, route: 'subjects' },
-    { label: t('askAiTutor', language), icon: <Sparkles className="h-4 w-4" />, route: 'ai_tutor' },
-    { label: t('takeAssessment', language), icon: <FileCheck2 className="h-4 w-4" />, route: 'assessments' },
-    { label: 'Quiz Games', icon: <Gem className="h-4 w-4" />, route: 'quiz_games' },
-    { label: t('joinLiveClass', language), icon: <Video className="h-4 w-4" />, route: 'live_class' },
-    { label: t('timetable', language), icon: <Calendar className="h-4 w-4" />, route: 'timetable' },
-    { label: t('assignments', language), icon: <ClipboardList className="h-4 w-4" />, route: 'assignments' },
-    { label: t('notes', language), icon: <FileText className="h-4 w-4" />, route: 'library' },
-  ];
 
   const upcomingFeed = [
     { title: 'Physics: Kirchhoff’s Rules Live', meta: 'Today · 10:30 AM', badge: 'Live', tone: 'teal' as const, onClick: () => navigate('live_class') },
@@ -119,53 +101,55 @@ export const StudentDashboard: React.FC = () => {
     { title: '12-Day Study Streak', meta: 'Consistent learning log', badge: '+150 XP', tone: 'green' as const, onClick: () => navigate('achievements') },
   ];
 
+  const quickActions = [
+    { label: t('mySubjects', language), icon: <BookOpen className="h-4 w-4" />, route: 'subjects' },
+    { label: t('askAiTutor', language), icon: <Sparkles className="h-4 w-4" />, route: 'ai_tutor' },
+    { label: t('takeAssessment', language), icon: <FileCheck2 className="h-4 w-4" />, route: 'assessments' },
+    { label: 'Quiz Games', icon: <Gem className="h-4 w-4" />, route: 'quiz_games' },
+    { label: t('joinLiveClass', language), icon: <Video className="h-4 w-4" />, route: 'live_class' },
+    { label: t('timetable', language), icon: <Calendar className="h-4 w-4" />, route: 'timetable' },
+    { label: t('assignments', language), icon: <ClipboardList className="h-4 w-4" />, route: 'assignments' },
+    { label: t('notes', language), icon: <FileText className="h-4 w-4" />, route: 'library' },
+  ];
+
   return (
     <div className="space-y-4 sm:space-y-5">
-      <DashboardHeader
-        title={`Welcome back, ${user.name.split(' ')[0]}`}
-        subtitle={`${user.school} · Track your lessons, assessments, attendance, and achievements.`}
-        meta={
-          <div className="flex flex-wrap gap-1.5">
-            <Badge tone="blue">{BOARDS[user.board].shortName}</Badge>
-            <Badge tone="slate">Class {user.classLevel}</Badge>
-            <Badge tone="slate">{user.academicYear}</Badge>
+      <section className="study-cover" aria-labelledby="student-welcome">
+        <div>
+          <p className="study-meta">{BOARDS[user.board].shortName} · {language === 'ta' ? 'வகுப்பு' : 'Class'} {user.classLevel} · {user.academicYear}</p>
+          <h1 id="student-welcome">{language === 'ta' ? 'வணக்கம்' : 'Welcome back'}, {user.name.split(' ')[0]}</h1>
+          <p className="text-indigo-100 text-sm">{user.school}</p>
+          <div className="flex flex-wrap gap-3 mt-5">
+            <button className="study-primary" onClick={() => {
+              const next = subjects.filter(s => s.board === user.board && s.classLevel === user.classLevel)
+                .flatMap(subject => subject.chapters.map(chapter => ({ subject, chapter })))
+                .find(({chapter}) => chapter.status === 'in_progress' && chapter.topics.length);
+              if (!next) return navigate('subjects');
+              const {subject, chapter} = next;
+              navigate('topic_learn', {subjectId:subject.id, chapterId:chapter.id, topicId:
+                chapter.topics.find(topic => !topic.completed)?.id ?? chapter.topics[0].id});
+            }}><Play size={16}/>{t('continueLearning', language)}</button>
+            <button className="study-plan" onClick={() => navigate('planner')}><Calendar size={16}/>{language === 'ta' ? 'படிப்புத் திட்டம்' : 'Study plan'}</button>
           </div>
-        }
-        actions={
-          <>
-            <Button variant="outline" size="sm" onClick={() => navigate('planner')}>
-              <Calendar className="h-3.5 w-3.5" /> Study Plan
-            </Button>
-            <Button
-              size="sm"
-              onClick={() =>
-                navigate('topic_learn', { subjectId: 'sub-phy-12', chapterId: 'ch-phy-2', topicId: 'tp-phy-2-2' })
-              }
-            >
-              <Play className="h-3.5 w-3.5" /> {t('continueLearning', language)}
-            </Button>
-          </>
-        }
-      />
-
-      {lockedBoundaryCh && (
-        <InlineAlert tone="warning" title="Chapter Progression Gate Active (Strict > 70% Rule)">
-          Physics Chapter 2 (<em>Current Electricity</em>) original score is <strong>70%</strong>. Chapter 3 remains locked until score strictly exceeds <strong>70%</strong>.{' '}
-          <button
-            onClick={() => navigate('subjects', { subjectId: 'sub-phy-12' })}
-            className="font-semibold underline hover:text-amber-950"
-          >
-            View options &amp; retry →
-          </button>
-        </InlineAlert>
-      )}
+        </div>
+        <button className="study-orbit" onClick={() => navigate('subjects')}>
+          {!lowBandwidth && <svg viewBox="0 0 220 180" aria-hidden="true">
+            <g className="study-stars" fill="none" stroke="#b3fff8" strokeOpacity=".55">
+              {[0,60,120].map(angle => <ellipse key={angle} cx="110" cy="90" rx="102" ry="58" transform={`rotate(${angle} 110 90)`}/>)}
+              <circle cx="8" cy="90" r="6" fill="#ffce76"/><circle cx="161" cy="178" r="5" fill="#7cf8df"/>
+            </g>
+          </svg>}
+          <strong>{completedChapters}/{totalChapters}</strong>
+          <span>{language === 'ta' ? 'முடித்த அத்தியாயங்கள்' : 'Chapters complete'}</span>
+        </button>
+      </section>
 
       {/* Main 70 / 30 Split */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
         {/* Left Area (~70%) */}
         <div className="xl:col-span-8 space-y-4 sm:space-y-5 min-w-0">
           {/* 6 Pastel Stat Cards (3x2) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5">
             <PastelStatCard
               title="Enrolled Subjects"
               value={subjects.length}
@@ -337,7 +321,7 @@ export const StudentDashboard: React.FC = () => {
                     <button
                       key={sub.id}
                       onClick={() => navigate('subjects', { subjectId: sub.id })}
-                      className="w-full text-left p-2.5 rounded-xl bg-[#FAF7F7] border border-[#EFEAEA] hover:border-[#FF6B5B] transition-colors space-y-1.5"
+                      className="course-tile w-full text-left space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold text-[#14213D] truncate">
@@ -349,7 +333,7 @@ export const StudentDashboard: React.FC = () => {
                           <Badge tone="green">On Track</Badge>
                         )}
                       </div>
-                      <ProgressBar value={sub.masteryPct} color={sub.masteryPct > 70 ? 'green' : 'amber'} label="Mastery" showLabel />
+                      <ProgressBar value={sub.masteryPct} color={sub.masteryPct > 70 ? 'green' : 'amber'} label={language === 'ta' ? 'தேர்ச்சி' : 'Mastery'} showLabel />
                     </button>
                   );
                 })}
@@ -387,7 +371,7 @@ export const StudentDashboard: React.FC = () => {
         </div>
 
         {/* Right Area (~30%) */}
-        <div className="xl:col-span-4 space-y-4 sm:space-y-5 min-w-0">
+        <div className="xl:col-span-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4 sm:gap-5 items-start min-w-0">
           <SummaryDonutWidget
             title="Attendance Summary"
             centerValue="96%"
@@ -414,19 +398,6 @@ export const StudentDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Subtle shortcut row for analytics / awards */}
-      <div className="hidden sm:flex items-center justify-between px-4 py-2.5 rounded-2xl bg-[#FFF0E5] border border-[#FDE0C8] text-xs text-[#14213D]">
-        <span className="inline-flex items-center gap-2 font-medium">
-          <Award className="h-4 w-4 text-[#F97316]" />
-          Earn your next gemstone key in <strong>Treasure Hunt Quiz Games</strong> to unlock the subject chest reward.
-        </span>
-        <button
-          onClick={() => navigate('quiz_games')}
-          className="font-bold text-[#C2410C] hover:underline inline-flex items-center gap-1"
-        >
-          <BarChart3 className="h-3.5 w-3.5" /> Open Quiz Games
-        </button>
-      </div>
     </div>
   );
 };
