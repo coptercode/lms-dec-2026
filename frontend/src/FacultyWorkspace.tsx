@@ -1,4 +1,5 @@
-﻿import TeacherGrading from './TeacherGrading'
+﻿import SmartAIStudio from './SmartAIStudio'
+import TeacherGrading from './TeacherGrading'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from './services/api'
@@ -254,145 +255,6 @@ function OperationForm({ operation }: { operation: Operation }) {
   )
 }
 
-function AIStudio() {
-  const [file, setFile] = useState<File | null>(null)
-  const [topicId, setTopicId] = useState('')
-  const [title, setTitle] = useState('')
-  const [language, setLanguage] = useState('en')
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [jobs, setJobs] = useState<unknown>(null)
-
-  async function upload(event: FormEvent) {
-    event.preventDefault()
-
-    if (!file) return
-
-    if (file.size > 10 * 1024 * 1024) {
-      setMessage('Maximum file size is 10 MB.')
-      return
-    }
-
-    setBusy(true)
-
-    try {
-      const form = new FormData()
-      form.append('file', file)
-      form.append('topicId', topicId)
-      form.append('title', title)
-      form.append('language', language)
-
-      const response = await api.post('/ai/documents/upload', form)
-
-      setMessage(
-        'Document uploaded.\n' +
-        JSON.stringify(response.data, null, 2)
-      )
-    } catch (error: any) {
-      setMessage(
-        error.response?.data?.message ??
-        'Document upload failed.'
-      )
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function loadJobs() {
-    setBusy(true)
-
-    try {
-      const response = await api.get('/ai/jobs')
-      setJobs(response.data)
-    } catch {
-      setMessage('Unable to load generation jobs.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="faculty-page">
-
-      <div className="faculty-banner">
-        <h2>AI Learning Studio</h2>
-        <p>Convert educational documents into narrated learning videos.</p>
-      </div>
-
-      <div className="faculty-grid">
-
-        <form className="faculty-card" onSubmit={upload}>
-          <h3>Upload Source Document</h3>
-
-          <label className="faculty-field">
-            Document Title
-            <input required value={title}
-              onChange={e => setTitle(e.target.value)} />
-          </label>
-
-          <label className="faculty-field">
-            Topic ID
-            <input required value={topicId}
-              onChange={e => setTopicId(e.target.value)} />
-          </label>
-
-          <label className="faculty-field">
-            Language
-            <select value={language}
-              onChange={e => setLanguage(e.target.value)}>
-              <option value="en">English</option>
-              <option value="ta">Tamil</option>
-            </select>
-          </label>
-
-          <label className="faculty-field">
-            PDF / Word / PowerPoint
-            <input required type="file"
-              accept=".pdf,.docx,.pptx"
-              onChange={e => setFile(e.target.files?.[0] ?? null)} />
-          </label>
-
-          <button className="faculty-button" disabled={busy}>
-            {busy ? 'Processing...' : 'Upload Document'}
-          </button>
-
-          {message && (
-            <pre className="faculty-result">{message}</pre>
-          )}
-        </form>
-
-        <OperationForm operation={{
-          title: 'Generate AI Video',
-          path: '/ai/videos/generate',
-          fields: [
-            { name: 'documentId', label: 'Source Document ID' },
-            { name: 'lessonId', label: 'Target Lesson ID' },
-            { name: 'title', label: 'Video Title' },
-            { name: 'language', label: 'Language', options: ['en', 'ta'] },
-            { name: 'durationSeconds', label: 'Duration in Seconds (30-600)', type: 'number' }
-          ]
-        }} />
-
-        <section className="faculty-card">
-          <h3>Video Generation Jobs</h3>
-
-          <button className="faculty-button"
-            disabled={busy} onClick={loadJobs}>
-            Refresh Jobs
-          </button>
-
-          {jobs !== null && (
-            <pre className="faculty-result">
-              {JSON.stringify(jobs, null, 2)}
-            </pre>
-          )}
-        </section>
-
-      </div>
-    </div>
-  )
-}
-
 export default function FacultyWorkspace({ name }: { name: string }) {
   if (name === 'Assignments') {
     return (
@@ -403,7 +265,7 @@ export default function FacultyWorkspace({ name }: { name: string }) {
     )
   }
 
-  if (name === 'AI Content') return <AIStudio />
+  if (name === 'AI Content') return <SmartAIStudio />
 
   return (
     <div className="faculty-page">
@@ -420,6 +282,7 @@ export default function FacultyWorkspace({ name }: { name: string }) {
     </div>
   )
 }
+
 
 
 

@@ -225,3 +225,136 @@
     width: 100%;
   }
 }
+
+/* F14 Video Review Studio */
+
+.vr-page {
+    padding: 20px;
+    color: #172033;
+}
+
+.vr-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.vr-header p {
+    color: #64748b;
+}
+
+.vr-stats {
+    background: #eef2ff;
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.vr-stats strong {
+    font-size: 32px;
+    color: #4338ca;
+}
+
+.vr-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 20px;
+}
+
+.vr-panel, .vr-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 20px;
+}
+
+.vr-card {
+    margin-top: 16px;
+}
+
+.vr-page button {
+    background: #4338ca;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    padding: 12px 18px;
+    cursor: pointer;
+}
+
+.vr-card button {
+    display: block;
+    margin-top: 16px;
+}
+
+.vr-page button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.vr-badge {
+    display: inline-block;
+    padding: 6px 12px;
+    background: #fef3c7;
+    color: #92400e;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.vr-page video {
+    width: 100%;
+    background: #0f172a;
+    border-radius: 12px;
+    margin: 15px 0;
+}
+
+.vr-page textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    resize: vertical;
+}
+
+.vr-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 16px 0;
+}
+
+.vr-page .vr-publish {
+    background: #15803d;
+    width: 100%;
+}
+
+.vr-error, .vr-success {
+    padding: 16px;
+    border-radius: 9px;
+    margin-bottom: 16px;
+    overflow-wrap: anywhere;
+}
+
+.vr-error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.vr-success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+@media (max-width: 850px) {
+    .vr-grid {
+        grid-template-columns: 1fr;
+    }
+}
+

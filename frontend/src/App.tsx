@@ -1,4 +1,5 @@
-﻿import ParentPortal from './ParentPortal'
+﻿import VideoReview from './VideoReview'
+import ParentPortal from './ParentPortal'
 import FacultyWorkspace from './FacultyWorkspace'
 import ModuleView from './ModuleView'
 import { useState } from 'react'
@@ -251,7 +252,7 @@ function App() {
   || (role === 'SCHOOL_ADMIN'
   && ['Users', 'Student Enrolments', 'Teacher Allocations'].includes(active))
   ? <FacultyWorkspace name={active} />
-  : (role === 'PARENT' && ['My Children', 'Results', 'Attendance'].includes(active) ? <ParentPortal /> : <ModuleView name={active} />))
+  : (role === 'PARENT' && ['My Children', 'Results', 'Attendance'].includes(active) ? <ParentPortal /> : (role === 'CONTENT_REVIEWER' && ['Content Reviews', 'AI Videos'].includes(active) ? <VideoReview /> : <ModuleView name={active} />)))
           )}
         </div>
       </main>
@@ -260,6 +261,7 @@ function App() {
 }
 
 export default App
+
 
 
 

@@ -97,8 +97,8 @@ app.use("/api/v1/faculty-school", facultySchoolRoutes);
 app.use("/api/v1/revision", revisionRoutes);
 app.use("/api/v1/learning", learningRoutes);
 app.use("/api/v1/assessment", assessmentRoutes);
-app.use("/api/v1/ai", aiRoutes);
 app.use("/api/v1/ai/reviews", reviewRoutes);
+app.use("/api/v1/ai", aiRoutes);
 app.use("/api/v1/gamification", gamificationRoutes);
 app.use("/api/v1/attempts", attemptRoutes);
 app.use("/api/v1/faculty", facultyRoutes);
@@ -124,6 +124,7 @@ app.use((_req, res) => {
 app.use(errorHandler);
 
 export default app;
+
 
 
 
