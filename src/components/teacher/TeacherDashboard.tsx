@@ -177,7 +177,8 @@ export const TeacherDashboard: React.FC = () => {
 };
 
 export const TeacherClassesPage: React.FC = () => {
-  const { navigate } = useLMS();
+  const { navigate, activeRoute } = useLMS();
+  const [query, setQuery] = useState('');
   const [selectedStudent, setSelectedStudent] = useState<string | null>(null);
   const roster = [
     { id: 'stu-101', name: 'Kavya Subramanian', section: '12-A', attendance: 96, mastery: 76, ch2Score: 70, status: 'Boundary Locked' },
@@ -187,7 +188,8 @@ export const TeacherClassesPage: React.FC = () => {
   ];
   return (
     <div className="space-y-5">
-      <SectionHeader title="Classes & Student Roster" subtitle="Class 12 · Section A (TN State Board · Physics)" />
+      <SectionHeader title={activeRoute === 'students' ? 'Student roster' : 'Classes & Student Roster'} subtitle="Class 12 · Section A (TN State Board · Physics)" />
+      {activeRoute === 'students' && <input type="search" className="w-full p-3 rounded-xl border bg-white" aria-label="Find student" placeholder="Search by student name or ID" value={query} onChange={e => setQuery(e.target.value)} />}
       <Card className="overflow-x-auto">
         <table className="w-full text-left text-xs min-w-[650px]">
           <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase">
@@ -201,7 +203,7 @@ export const TeacherClassesPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {roster.map((st) => (
+            {roster.filter(student => (student.name+' '+student.id).toLowerCase().includes(query.trim().toLowerCase())).map((st) => (
               <tr key={st.id} className="hover:bg-slate-50">
                 <td className="p-3.5 font-semibold text-slate-900">{st.name}<p className="text-[11px] font-normal text-slate-500">{st.section}</p></td>
                 <td className="p-3.5 tabular-nums">{st.attendance}%</td>
@@ -237,8 +239,8 @@ export const TeacherClassesPage: React.FC = () => {
 };
 
 export const TeacherCurriculumPage: React.FC = () => {
-  const { pushToast } = useLMS();
-  const [tab, setTab] = useState('planner');
+  const { pushToast, activeRoute } = useLMS();
+  const [tab, setTab] = useState(activeRoute === 'lesson_planner' ? 'editor' : 'planner');
   const [lessonTitle, setLessonTitle] = useState("Kirchhoff's Voltage Law & Applications");
   return (
     <div className="space-y-5">
