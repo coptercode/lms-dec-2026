@@ -29,13 +29,14 @@ export function Overview({ data, lists }: { data: Dashboard; lists: string[] }) 
         <div className="card"><b>Performance</b>{results.length ? <><p className="my-2 text-4xl font-bold text-violet">{avg}%</p><progress className="w-full accent-violet" max={100} value={avg} aria-label="Average score" /><p className="text-xs">Average of {results.length} released assessment scores</p></> : <p className="mt-3 text-slate-500">No scores yet.</p>}</div>
       </div>
       {Object.keys(data.stats).length > 0 && <div className="mb-5 grid gap-3 sm:grid-cols-3">{Object.entries(data.stats).map(([key,value]) => <div className="card" key={key}><p className="text-xs text-slate-500">{label(key)}</p><strong className="text-2xl">{value ?? "—"}{key === "videoCompletion" || key === "completionRate" ? "%" : ""}</strong></div>)}</div>}
-      {student ? <TreasureQuestCard studentId={data.userId} /> : <>
+      <TreasureQuestCard studentId={student ? data.userId : `practice-${data.userId}`} />
+      {!student && <>
         <h2 className="mb-2 font-bold">Modules</h2>
         <div className="mb-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
           {lists.map((k, i) => <Tile key={k} i={i} title={label(k)} note={`${data.sections[k].length} records`} href={`#${k}`} />)}
         </div>
       </>}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4">
         {student && <section className="card"><h2 className="mb-3 font-bold">Results</h2>{results.length ? <Bars rows={results.slice(0, 6)} /> : <Empty text="No results yet." />}</section>}
 
       </div>
