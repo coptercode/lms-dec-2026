@@ -213,13 +213,6 @@ export class IdentityService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
-    const roleCodes = user.userRoles.map((ur) => ur.role.code);
-    if (roleCodes.length > 0 && roleCodes.every((rc) => rc === RoleCode.COORDINATOR)) {
-      throw new ForbiddenError('Coordinator login has been disabled.', {
-        code: 'COORDINATOR_DISABLED',
-      });
-    }
-
     // Never issue a session or tokens before MFA verification when MFA is enabled.
     if (user.mfaEnabled) {
       const challengeToken = generateOpaqueToken(32);
