@@ -92,6 +92,14 @@ export const PastelStatCard: React.FC<PastelStatCardProps> = ({
   return (
     <div
       onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={(e) => {
+        if (onClick && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onClick();
+        }
+      }}
       className={`${s.bg} border ${s.border} rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 transition-all hover:shadow-sm ${
         onClick ? 'cursor-pointer hover:-translate-y-0.5' : ''
       }`}
