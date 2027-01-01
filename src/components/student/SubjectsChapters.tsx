@@ -116,7 +116,7 @@ export const SubjectsChapters: React.FC = () => {
       />
 
       <InlineAlert tone="info" title={t('progressionRule', language)}>
-        Scoring <strong>71% or higher</strong> unlocks the next chapter automatically. Scoring <strong>exactly 70% or below</strong> keeps the next chapter locked. An approved faculty override unlocks access <strong>without modifying the original assessment score</strong>.
+        A finalized chapter gate score <strong>strictly above 70%</strong> unlocks the next chapter automatically. Scoring <strong>exactly 70% or below</strong> keeps the next chapter locked. An approved faculty override unlocks access <strong>without modifying the original assessment score</strong>.
       </InlineAlert>
 
       {/* Subject Cards */}
