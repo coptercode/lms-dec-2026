@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   AdventureSubjectId,
   AllTreasureProgress,
@@ -115,9 +115,34 @@ export function getSubjectStats(subjectId: AdventureSubjectId, progress: AllTrea
   };
 }
 
-/** Temporary in-memory React state ONLY — no localStorage or backend persistence */
-export function useTreasureHunt() {
-  const [progress, setProgress] = useState<AllTreasureProgress>(buildDefaultAllProgress);
+export function useTreasureHunt(storageScope = 'anonymous') {
+  const storageKey = `lms-treasure-hunt:${storageScope}`;
+  const [progress, setProgress] = useState<AllTreasureProgress>(() => {
+    try {
+      const loaded = localStorage.getItem(storageKey);
+      if (loaded) return JSON.parse(loaded) as AllTreasureProgress;
+    } catch {
+      // Preserve the original in-app state if browser storage is unavailable.
+    }
+    return buildDefaultAllProgress();
+  });
+
+  useEffect(() => {
+    try {
+      const loaded = localStorage.getItem(storageKey);
+      setProgress(loaded ? JSON.parse(loaded) as AllTreasureProgress : buildDefaultAllProgress());
+    } catch {
+      setProgress(buildDefaultAllProgress());
+    }
+  }, [storageKey]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(progress));
+    } catch {
+      // Keep the current session usable if browser storage is unavailable.
+    }
+  }, [progress, storageKey]);
 
   const markStarted = useCallback((subjectId: AdventureSubjectId) => {
     setProgress((prev) => ({

@@ -20,7 +20,7 @@ import { GemstoneKey } from './GemstoneKey';
 const ACADEMIC_YEARS = ['2026–2027', '2025–2026', '2027–2028'];
 
 export const QuizGamesPage: React.FC = () => {
-  const { pushToast } = useLMS();
+  const { pushToast, user } = useLMS();
   const {
     progress,
     markStarted,
@@ -30,7 +30,7 @@ export const QuizGamesPage: React.FC = () => {
     unlockAllCheckpoints,
     collectAllKeys,
     resetAdventure,
-  } = useTreasureHunt();
+  } = useTreasureHunt(user.id);
 
   const [board, setBoard] = useState<BoardKey>('TN_STATE');
   const [classLevel, setClassLevel] = useState<AdventureClass>(12);
