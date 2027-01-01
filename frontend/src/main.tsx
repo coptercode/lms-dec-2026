@@ -8,6 +8,7 @@ import { SideList } from "./Kuest";
 import { api, ApiError, type Dashboard, type Row } from "./api";
 import { DataTable, Loading, Notice, label } from "./ui";
 import { Courses, Reviews } from "./Features";
+import { TreasureQuest } from "./TreasureQuest";
 
 const icons: Record<string, string> = { overview: "🏠", courses: "📚", treasure_quest: "🗺️", reviews: "🔓", results: "🏆", attendance: "📅", rewards: "🎁", classes: "🏫", members: "👥", lessons: "📝", schools: "🎓" };
 const tips: Record<string, string> = { courses: "One chapter at a time. You've got this!", treasure_quest: "Explore the islands and collect your keys.", reviews: "Help a student take the next step.", results: "See how the learning is going.", attendance: "Showing up counts.", rewards: "Treasures earned so far." };
@@ -84,7 +85,7 @@ function App() {
             <div className="card absolute right-0 z-10 mt-2 w-56"><p>{data.school}</p><button className="btn mt-3" onClick={() => api.logout().then(() => { location.hash = ""; setData(null); }).catch((e) => setError(e.message))}>Sign out</button></div></details>
         </header>
         <Notice text={error} />
-        {current !== "overview" && (
+        {current !== "overview" && current !== "treasure_quest" && (
           <div className="card mb-4 flex items-center gap-4 overflow-hidden py-0">
             <Person {...looks[pages.indexOf(current) % looks.length]} width={96} className="mt-3 shrink-0" />
             <p className="py-4 font-semibold">{icons[current] ?? "✨"} {tips[current] ?? "Everything in one place."}</p>
@@ -93,7 +94,7 @@ function App() {
         {current === "overview" && <Overview data={data} lists={lists} />}
         {current === "courses" && <Courses search={search} onChange={load} />}
         {current === "reviews" && <Reviews />}
-        {current === "treasure_quest" && <iframe title="Treasure Quest" src="/quest.html" className="h-[80vh] w-full rounded-3xl border-4 border-cyan" />}
+        {current === "treasure_quest" && data.role === "student" && <TreasureQuest />}
         {lists.includes(current) && <section className="card"><DataTable key={current} rows={data[current] as Row[]} search={search} /></section>}
       </main>
       {current === "overview" && side.length > 0 && (
