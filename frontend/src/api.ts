@@ -217,3 +217,21 @@ export const api = {
     return request<{override: {status: string}; chapterUnlock: {state: string}}>("/assessment/progression/overrides", "POST", body);
   },
 };
+
+// File routes use the same bearer session. Never append an access token to a URL.
+export async function requestFile(path: string, method: Method = "GET", file?: File): Promise<Blob> {
+  if (!path.startsWith("/") || path.startsWith("//")) throw new Error("Invalid API path");
+  const token = accessToken;
+  const headers: Record<string, string> = { Accept: "*/*" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (file) headers["Content-Type"] = file.type || "application/octet-stream";
+  let res: Response;
+  try { res = await fetch(BASE + path, { method, headers, body: file, credentials: "omit" }); }
+  catch { throw new ApiError(0, "Could not reach the backend."); }
+  if (!res.ok) {
+    if (res.status === 401 && token === accessToken) clearSession();
+    const data = await res.json().catch(() => null);
+    throw new ApiError(res.status, data?.error?.message ?? data?.message ?? "File request failed");
+  }
+  return res.blob();
+}

@@ -106,3 +106,22 @@ test('Quest storage persists done/keys/coins under separate student keys without
   assert.deepEqual(JSON.parse(JSON.stringify(a.load().progress)),{done:[0,1],keys:0,coins:200});
   assert.equal(b.load(),null);assert.notEqual(a.key,b.key);
 });
+
+test('file transport sends bearer header, raw bytes, and clears expired session',async()=>{
+  const {requestFile}=await import('../src/api.ts');
+  fixture({'POST /auth/login':{accessToken:'file-token',user:user()},'GET /users/me':user()});
+  await api.login({email:'sample@example.local',password:'fixture-password'});
+  const file=new File(['test bytes'],'test.pdf',{type:'application/pdf'});
+  globalThis.fetch=async(url,options)=>{
+    assert.equal(url,'/api/v1/library/materials/material/upload');
+    assert.equal(options.method,'POST');
+    assert.equal(options.headers.Authorization,'Bearer file-token');
+    assert.equal(options.headers['Content-Type'],'application/pdf');
+    assert.equal(await options.body.text(),'test bytes');
+    return new Response(JSON.stringify({uploaded:true}),{status:200});
+  };
+  assert.deepEqual(JSON.parse(await (await requestFile('/library/materials/material/upload','POST',file)).text()),{uploaded:true});
+  globalThis.fetch=async()=>new Response(JSON.stringify({error:{message:'Session expired'}}),{status:401});
+  await assert.rejects(requestFile('/library/materials/material/file'),/Session expired/);
+  assert.equal(hasSession(),false);
+});
