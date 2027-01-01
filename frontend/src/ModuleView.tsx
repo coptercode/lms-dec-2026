@@ -107,6 +107,7 @@ function DataPanel({ title, path }: { title: string; path: string }) {
     assessmentId: string
     enrolmentId: string
   } | null>(null)
+  const [videoEnrolmentId, setVideoEnrolmentId] = useState('')
   const [selectedVideo, setSelectedVideo] = useState('')
 
   useEffect(() => {
@@ -160,6 +161,7 @@ function DataPanel({ title, path }: { title: string; path: string }) {
       <VideoPlayer
         key={selectedVideo}
         versionId={selectedVideo}
+        enrolmentId={videoEnrolmentId}
       />
     </div>
   )}
@@ -213,8 +215,11 @@ function DataPanel({ title, path }: { title: string; path: string }) {
   <td>
     <button
       className="play-button"
-      disabled={!row.content_version_id}
-      onClick={() => setSelectedVideo(String(row.content_version_id))}
+      disabled={!row.content_version_id || !row.enrolment_id}
+      onClick={() => {
+        setVideoEnrolmentId(String(row.enrolment_id))
+        setSelectedVideo(String(row.content_version_id))
+      }}
     >
       Play Video
     </button>
@@ -270,6 +275,7 @@ export default function ModuleView({ name }: { name: string }) {
     </div>
   )
 }
+
 
 
 

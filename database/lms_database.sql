@@ -2,12 +2,12 @@
 -- PostgreSQL database dump
 --
 
-\restrict QfahxZcBfWDSPNjVaxb9tWqwAajp31thXn5ECEBnAgDkTj4L46E5tTF8OOPKnHN
+\restrict uvnIJyw0MSwIxVWL8fY9mxsLfyDjecCUqtdEqx1jDuUIbVrXc2v7ylKgqqq866W
 
 -- Dumped from database version 19.0
 -- Dumped by pg_dump version 19.0
 
--- Started on 2027-01-01 17:24:28
+-- Started on 2027-01-01 19:55:26
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -1528,7 +1528,7 @@ $_$;
 
 
 --
--- TOC entry 454 (class 1255 OID 22350)
+-- TOC entry 453 (class 1255 OID 22350)
 -- Name: evaluate_submitted_attempt(uuid, uuid, uuid); Type: FUNCTION; Schema: assessment; Owner: -
 --
 
@@ -5168,7 +5168,7 @@ $$;
 
 
 --
--- TOC entry 453 (class 1255 OID 22394)
+-- TOC entry 452 (class 1255 OID 22394)
 -- Name: record_video_and_refresh_progress(uuid, uuid, uuid, uuid, integer, text); Type: FUNCTION; Schema: learning; Owner: -
 --
 
@@ -5219,7 +5219,7 @@ $$;
 
 
 --
--- TOC entry 452 (class 1255 OID 22388)
+-- TOC entry 454 (class 1255 OID 22388)
 -- Name: record_video_progress(uuid, uuid, uuid, uuid, integer, text); Type: FUNCTION; Schema: learning; Owner: -
 --
 
@@ -5435,7 +5435,7 @@ BEGIN
        AND p_position > v_previous.last_position
        AND (
            p_position - v_previous.last_position
-       ) <= v_elapsed
+       ) <= (v_elapsed + 2.0)
     THEN
 
         v_ranges := v_ranges + int4multirange(
@@ -19237,11 +19237,11 @@ ALTER TABLE ONLY school.timetables
     ADD CONSTRAINT timetables_teacher_assignment_id_fkey FOREIGN KEY (teacher_assignment_id) REFERENCES school.teacher_assignments(teacher_assignment_id);
 
 
--- Completed on 2027-01-01 17:24:29
+-- Completed on 2027-01-01 19:55:27
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict QfahxZcBfWDSPNjVaxb9tWqwAajp31thXn5ECEBnAgDkTj4L46E5tTF8OOPKnHN
+\unrestrict uvnIJyw0MSwIxVWL8fY9mxsLfyDjecCUqtdEqx1jDuUIbVrXc2v7ylKgqqq866W
 
