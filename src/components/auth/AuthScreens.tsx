@@ -5,9 +5,9 @@ import {
   Award,
   BookOpen,
   CheckCircle2,
+  ClipboardCheck,
   Eye,
   EyeOff,
-  Gamepad2,
   GraduationCap,
   KeyRound,
   Lock,
@@ -103,7 +103,7 @@ export const AuthScreens: React.FC = () => {
       return;
     }
     setError('');
-    pushToast('OTP sent to your registered contact', 'info');
+    pushToast('Preview only. No OTP was sent.', 'info');
     setView('otp');
   };
 
@@ -223,14 +223,14 @@ export const AuthScreens: React.FC = () => {
               </div>
             </div>
 
-            {/* Floating Card 3: Interactive Quiz Games */}
+            {/* Floating Card 3: Practice Assessments */}
             <div className="auth-glass-card-dark auth-anim-float-3 hidden lg:flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl absolute bottom-10 -left-4 z-20 text-white">
               <div className="h-9 w-9 rounded-xl bg-[var(--lms-accent)] text-[#14213D] flex items-center justify-center shrink-0">
-                <Gamepad2 className="h-4 w-4" />
+                <ClipboardCheck className="h-4 w-4" />
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-white leading-tight">Interactive Quiz Games</p>
-                <p className="text-[10px] text-[#F4EDED]/75 mt-0.5">Unit challenges &amp; keys</p>
+                <p className="text-[11px] font-semibold text-white leading-tight">Practice Assessments</p>
+                <p className="text-[10px] text-[#F4EDED]/75 mt-0.5">Timed topic &amp; chapter tests</p>
               </div>
             </div>
 
@@ -282,7 +282,6 @@ export const AuthScreens: React.FC = () => {
             <div className="flex flex-wrap gap-1.5">
               {[
                 { label: 'AI-Powered Learning', icon: <Sparkles className="h-3 w-3 text-[var(--lms-accent)]" /> },
-                { label: 'Quiz Games', icon: <Gamepad2 className="h-3 w-3 text-[var(--lms-accent)]" /> },
                 { label: 'Achievements', icon: <Award className="h-3 w-3 text-[var(--lms-accent)]" /> },
               ].map((item) => (
                 <span
@@ -319,6 +318,9 @@ export const AuthScreens: React.FC = () => {
       {/* Right Section — 45% Authentication Form */}
       <main className="flex-1 lg:w-[45%] auth-form-bg flex items-center justify-center p-5 sm:p-8 lg:p-10 xl:p-14">
         <div className="w-full max-w-[460px]">
+          <p role="note" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            Preview only. Sign-in services are offline. Use sample details only.
+          </p>
           <div
             key={view}
             className="auth-form-shell auth-anim-swap bg-white border border-[var(--lms-border)] rounded-3xl p-6 sm:p-8"
@@ -701,7 +703,7 @@ export const AuthScreens: React.FC = () => {
                   </span>
                   <button
                     type="button"
-                    onClick={() => pushToast('New OTP dispatched', 'info')}
+                    onClick={() => pushToast('OTP delivery is not connected.', 'info')}
                     className="text-[var(--lms-accent)] font-semibold hover:underline"
                   >
                     Resend OTP
@@ -752,7 +754,7 @@ export const AuthScreens: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      pushToast('Reset link generated', 'success');
+                      pushToast('Reset service unavailable. No link was sent.', 'success');
                       switchView('reset');
                     }}
                     className="auth-primary-btn w-full h-11 rounded-xl text-sm font-semibold cursor-pointer"
@@ -800,7 +802,7 @@ export const AuthScreens: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      pushToast('Password updated successfully', 'success');
+                      pushToast('Preview only. Password was not changed.', 'warning');
                       switchView('signin');
                     }}
                     className="auth-primary-btn w-full h-11 rounded-xl text-sm font-semibold cursor-pointer"
