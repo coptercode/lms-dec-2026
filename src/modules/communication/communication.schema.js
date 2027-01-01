@@ -16,23 +16,42 @@ const sendDirectMessageSchema = z.object({
   body: z.string().min(1).max(4000),
 });
 
-const createLiveClassSchema = z.object({
-  sectionId: z.string().uuid(),
-  subjectId: z.string().uuid(),
+const createLiveClassSchema = z
+  .object({
+    sectionId: z.string().uuid(),
+    subjectId: z.string().uuid(),
+    teacherId: z.string().uuid().optional(),
+    title: z.string().min(2).max(180),
+    description: z.string().max(2000).optional().nullable(),
+    autoGenerateMeeting: z.boolean().optional().default(false),
+    meetingUrl: z.string().url().max(1000).optional().nullable(),
+    provider: z.string().max(60).optional().nullable(),
+    externalMeetingId: z.string().max(180).optional().nullable(),
+    recordingUrl: z.string().url().max(1000).optional().nullable(),
+    status: z.enum(['scheduled', 'live', 'completed', 'cancelled']).optional().default('scheduled'),
+    cancelledReason: z.string().max(500).optional().nullable(),
+    scheduledStart: z.coerce.date(),
+    scheduledEnd: z.coerce.date(),
+  })
+  .refine((d) => d.autoGenerateMeeting || Boolean(d.meetingUrl), {
+    message: 'Provide a meetingUrl or set autoGenerateMeeting=true (requires Jitsi Meet configured)',
+  });
+
+const updateLiveClassSchema = z.object({
+  sectionId: z.string().uuid().optional(),
+  subjectId: z.string().uuid().optional(),
   teacherId: z.string().uuid().optional(),
-  title: z.string().min(2).max(180),
+  title: z.string().min(2).max(180).optional(),
   description: z.string().max(2000).optional().nullable(),
-  meetingUrl: z.string().url().max(1000),
+  meetingUrl: z.string().url().max(1000).optional(),
   provider: z.string().max(60).optional().nullable(),
   externalMeetingId: z.string().max(180).optional().nullable(),
   recordingUrl: z.string().url().max(1000).optional().nullable(),
-  status: z.enum(['scheduled', 'live', 'completed', 'cancelled']).optional().default('scheduled'),
+  status: z.enum(['scheduled', 'live', 'completed', 'cancelled']).optional(),
   cancelledReason: z.string().max(500).optional().nullable(),
-  scheduledStart: z.coerce.date(),
-  scheduledEnd: z.coerce.date(),
+  scheduledStart: z.coerce.date().optional(),
+  scheduledEnd: z.coerce.date().optional(),
 });
-
-const updateLiveClassSchema = createLiveClassSchema.partial();
 
 const markLiveClassAttendanceSchema = z.object({
   records: z

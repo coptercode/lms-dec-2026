@@ -49,6 +49,12 @@ const env = {
   resendApiKey: (process.env.RESEND_API_KEY || '').trim(),
   emailFrom: (process.env.EMAIL_FROM || '').trim(),
   emailTimeoutMs: Number(process.env.EMAIL_TIMEOUT_MS || 15000),
+  // Live-class conferencing provider (optional; preferred: jitsi; never fakes URLs)
+  liveClassProvider: (process.env.LIVE_CLASS_PROVIDER || '').trim().toLowerCase(),
+  jitsiDomain: (process.env.JITSI_DOMAIN || '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, ''),
 };
 
 if (!env.databaseUrl) {

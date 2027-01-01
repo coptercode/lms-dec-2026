@@ -48,6 +48,18 @@ const getUsage = asyncHandler(async (req, res) => {
   res.json({ success: true, data });
 });
 
+const getUsageBreakdown = asyncHandler(async (req, res) => {
+  const schoolId = resolveSchoolId(req);
+  const data = await service.getUsageBreakdown(schoolId);
+  res.json({ success: true, data });
+});
+
+const updateLimits = asyncHandler(async (req, res) => {
+  const schoolId = resolveSchoolId(req);
+  const data = await service.updateAiLimits(schoolId, req.body, req.user, req.ip);
+  res.json({ success: true, data });
+});
+
 module.exports = {
   getStatus,
   listSessions,
@@ -57,4 +69,6 @@ module.exports = {
   listMessages,
   sendMessage,
   getUsage,
+  getUsageBreakdown,
+  updateLimits,
 };

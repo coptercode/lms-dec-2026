@@ -5,6 +5,9 @@ const { AppError } = require('./errors');
  * Verifies that a record exists in Prisma and belongs to the expected schoolId.
  */
 async function assertSchoolRecord(modelName, id, schoolId, label = 'Record') {
+  if (!schoolId) {
+    throw new AppError(400, 'schoolId is required for this operation');
+  }
   const delegate = prisma[modelName];
   if (!delegate) {
     throw new Error(`Unknown Prisma model: ${modelName}`);

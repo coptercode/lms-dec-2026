@@ -30,7 +30,30 @@ const getStudentProgress = asyncHandler(async (req, res) => {
 });
 
 const getPlatformOverview = asyncHandler(async (req, res) => {
-  const data = await service.getPlatformOverview();
+  const data = await service.getPlatformOverview(req.user);
+  res.json({ success: true, data });
+});
+
+const getFacultyActivityReport = asyncHandler(async (req, res) => {
+  const schoolId = req.query.schoolId || null;
+  const data = await service.getFacultyActivityReport(schoolId);
+  res.json({ success: true, data });
+});
+
+const getAssignmentPerformanceReport = asyncHandler(async (req, res) => {
+  const schoolId = req.query.schoolId || null;
+  const data = await service.getAssignmentPerformanceReport(schoolId);
+  res.json({ success: true, data });
+});
+
+const getAttendanceReport = asyncHandler(async (req, res) => {
+  const schoolId = req.query.schoolId || null;
+  const data = await service.getAttendanceReport(schoolId, req.query);
+  res.json({ success: true, data });
+});
+
+const getCurriculumReport = asyncHandler(async (req, res) => {
+  const data = await service.getCurriculumReport();
   res.json({ success: true, data });
 });
 
@@ -41,4 +64,8 @@ module.exports = {
   getParentDashboard: getParentDashboardHandler,
   getStudentProgress,
   getPlatformOverview,
+  getFacultyActivityReport,
+  getAssignmentPerformanceReport,
+  getAttendanceReport,
+  getCurriculumReport,
 };

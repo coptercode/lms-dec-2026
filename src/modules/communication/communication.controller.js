@@ -37,6 +37,10 @@ const markMessageRead = asyncHandler(async (req, res) => {
   res.json({ success: true, data });
 });
 
+const getLiveClassProviderStatus = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: service.getLiveClassProviderStatus() });
+});
+
 const listLiveClasses = asyncHandler(async (req, res) => {
   const data = await service.listLiveClasses(resolveSchoolId(req), req.query, req.user);
   res.json({ success: true, data });
@@ -125,6 +129,7 @@ module.exports = {
   listSent,
   sendDirectMessage,
   markMessageRead,
+  getLiveClassProviderStatus,
   listLiveClasses,
   createLiveClass,
   updateLiveClass,

@@ -25,7 +25,7 @@ async function getSchoolMonthlyAiUsage(schoolId) {
   startOfMonth.setUTCHours(0, 0, 0, 0);
 
   const [school, agg] = await Promise.all([
-    prisma.school.findUnique({ where: { id: schoolId }, select: { aiTokenLimit: true } }),
+    prisma.school.findUnique({ where: { id: schoolId }, select: { aiTokenLimit: true, aiDailyMessageLimit: true } }),
     prisma.aiUsageLog.aggregate({
       where: { schoolId, createdAt: { gte: startOfMonth } },
       _sum: { tokensUsed: true },
@@ -36,9 +36,88 @@ async function getSchoolMonthlyAiUsage(schoolId) {
   const tokensUsed = agg._sum.tokensUsed || 0;
   return {
     aiTokenLimit: school.aiTokenLimit,
+    aiDailyMessageLimit: school.aiDailyMessageLimit,
     tokensUsedThisMonth: tokensUsed,
     remainingTokens: Math.max(0, school.aiTokenLimit - tokensUsed),
   };
+}
+
+async function getUsageBreakdown(schoolId) {
+  const startOfMonth = new Date();
+  startOfMonth.setUTCDate(1);
+  startOfMonth.setUTCHours(0, 0, 0, 0);
+
+  const [summary, byFeatureRaw, byUserRaw] = await Promise.all([
+    getSchoolMonthlyAiUsage(schoolId),
+    prisma.aiUsageLog.groupBy({
+      by: ['feature'],
+      where: { schoolId, createdAt: { gte: startOfMonth } },
+      _sum: { tokensUsed: true },
+      _count: { id: true },
+    }),
+    prisma.aiUsageLog.groupBy({
+      by: ['userId'],
+      where: { schoolId, createdAt: { gte: startOfMonth }, userId: { not: null } },
+      _sum: { tokensUsed: true },
+      _count: { id: true },
+      orderBy: { _sum: { tokensUsed: 'desc' } },
+      take: 50,
+    }),
+  ]);
+
+  const userIds = byUserRaw.map((r) => r.userId).filter(Boolean);
+  const users =
+    userIds.length > 0
+      ? await prisma.user.findMany({
+          where: { id: { in: userIds } },
+          select: { id: true, fullName: true, email: true, role: true },
+        })
+      : [];
+  const userMap = new Map(users.map((u) => [u.id, u]));
+
+  return {
+    ...summary,
+    byFeature: byFeatureRaw.map((r) => ({
+      feature: r.feature,
+      requestsCount: r._count.id,
+      tokensUsed: r._sum.tokensUsed || 0,
+    })),
+    byUser: byUserRaw.map((r) => ({
+      user: userMap.get(r.userId) || { id: r.userId, fullName: 'Unknown', role: 'student' },
+      requestsCount: r._count.id,
+      tokensUsed: r._sum.tokensUsed || 0,
+    })),
+  };
+}
+
+async function updateAiLimits(schoolId, data, actor, ipAddress) {
+  const school = await prisma.school.findUnique({ where: { id: schoolId }, select: { id: true } });
+  if (!school) throw new AppError(404, 'School not found');
+
+  const updated = await prisma.school.update({
+    where: { id: schoolId },
+    data: {
+      ...(data.aiTokenLimit !== undefined ? { aiTokenLimit: data.aiTokenLimit } : {}),
+      ...(data.aiDailyMessageLimit !== undefined ? { aiDailyMessageLimit: data.aiDailyMessageLimit } : {}),
+    },
+    select: { id: true, name: true, aiTokenLimit: true, aiDailyMessageLimit: true },
+  });
+
+  await logAudit({
+    schoolId,
+    userId: actor.id,
+    actorRole: actor.role,
+    action: 'AI_LIMITS_UPDATED',
+    entityType: 'School',
+    entityId: schoolId,
+    metadata: {
+      aiTokenLimit: updated.aiTokenLimit,
+      aiDailyMessageLimit: updated.aiDailyMessageLimit,
+    },
+    ipAddress,
+  });
+
+  return updated;
 }
 
 async function getStudentAcademicContext(schoolId, actor) {
@@ -276,6 +355,24 @@ async function sendMessage(sessionId, schoolId, payload, actor, ipAddress) {
     throw new AppError(429, 'School monthly AI token quota exceeded');
   }
 
+  if (quota.aiDailyMessageLimit && quota.aiDailyMessageLimit > 0) {
+    const startOfDay = new Date();
+    startOfDay.setUTCHours(0, 0, 0, 0);
+    const todayCount = await prisma.aiTutorMessage.count({
+      where: {
+        sender: 'student',
+        createdAt: { gte: startOfDay },
+        session: { schoolId, studentId: session.studentId },
+      },
+    });
+    if (todayCount >= quota.aiDailyMessageLimit) {
+      throw new AppError(
+        429,
+        `Daily AI Tutor message limit (${quota.aiDailyMessageLimit}) reached for today. Please try again tomorrow.`
+      );
+    }
+  }
+
   // Require a genuinely configured LLM provider; never fake an AI response.
   let provider;
   try {
@@ -409,10 +506,10 @@ async function sendMessage(sessionId, schoolId, payload, actor, ipAddress) {
 
   const saved = await prisma.$transaction(async (tx) => {
     const studentMsg = await tx.aiTutorMessage.create({
-      data: { sessionId, sender: 'student', content, tokenCount: studentTokens },
+      data: { sessionId, sender: 'student', content, mode, tokenCount: studentTokens },
     });
     const assistantMsg = await tx.aiTutorMessage.create({
-      data: { sessionId, sender: 'assistant', content: llmResult.content, tokenCount: assistantTokens },
+      data: { sessionId, sender: 'assistant', content: llmResult.content, mode, tokenCount: assistantTokens },
     });
     await tx.aiUsageLog.create({
       data: { schoolId, userId: actor.id, feature: 'tutor', tokensUsed: totalTokens },
@@ -466,6 +563,8 @@ async function sendMessage(sessionId, schoolId, payload, actor, ipAddress) {
 module.exports = {
   getTutorStatus,
   getSchoolMonthlyAiUsage,
+  getUsageBreakdown,
+  updateAiLimits,
   listSessions,
   getSessionById,
   createSession,

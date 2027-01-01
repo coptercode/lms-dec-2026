@@ -143,11 +143,17 @@ async function getStudentDashboard(schoolId, actor) {
     unreadNotificationsCount,
     upcomingAssessmentsRaw,
     upcomingCalendarExamsRaw,
+    disabledSubjectConfigsRaw,
+    upcomingLiveClassesRaw,
+    assignedContentRaw,
+    contentProgressRaw,
   ] = await Promise.all([
     gradeLevel
       ? prisma.subject.findMany({
           where: {
             gradeLevelId: gradeLevel.id,
+            isArchived: false,
+            isActive: true,
             OR: [{ schoolId }, { schoolId: null }],
           },
           orderBy: { name: 'asc' },
@@ -209,15 +215,21 @@ async function getStudentDashboard(schoolId, actor) {
       },
     }),
 
-    sectionId
-      ? prisma.assignment.findMany({
-          where: { schoolId, sectionId },
-          orderBy: { dueDate: 'asc' },
-          include: {
-            subject: { select: { id: true, name: true, code: true } },
-          },
-        })
-      : Promise.resolve([]),
+    prisma.assignment.findMany({
+      where: {
+        schoolId,
+        status: { in: ['published', 'closed'] },
+        OR: [
+          ...(sectionId ? [{ AND: [{ sectionId }, { targets: { none: {} } }] }] : []),
+          ...(sectionId ? [{ targets: { some: { targetType: 'section', sectionId } } }] : []),
+          { targets: { some: { targetType: 'student', studentId: student.id } } },
+        ],
+      },
+      orderBy: { dueDate: 'asc' },
+      include: {
+        subject: { select: { id: true, name: true, code: true } },
+      },
+    }),
 
     prisma.assignmentSubmission.findMany({
       where: { studentId: student.id, assignment: { schoolId } },
@@ -298,7 +310,87 @@ async function getStudentDashboard(schoolId, actor) {
           select: { id: true, title: true, startDate: true, endDate: true, description: true },
         })
       : Promise.resolve([]),
+
+    prisma.schoolSubjectConfig.findMany({
+      where: { schoolId, isActive: false },
+      select: { subjectId: true },
+    }),
+
+    sectionId
+      ? prisma.liveClass.findMany({
+          where: {
+            schoolId,
+            sectionId,
+            status: { in: ['scheduled', 'live'] },
+            scheduledEnd: { gte: now },
+          },
+          orderBy: { scheduledStart: 'asc' },
+          take: 10,
+          include: {
+            subject: { select: { id: true, name: true, code: true } },
+            teacher: { include: { user: { select: { id: true, fullName: true } } } },
+          },
+        })
+      : Promise.resolve([]),
+
+    prisma.contentAssignment.findMany({
+      where: {
+        schoolId,
+        AND: [
+          {
+            OR: [
+              { studentId: student.id },
+              ...(sectionId ? [{ sectionId }] : []),
+            ],
+          },
+          { OR: [{ availableFrom: null }, { availableFrom: { lte: now } }] },
+          { OR: [{ availableUntil: null }, { availableUntil: { gte: now } }] },
+        ],
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+      include: {
+        studyMaterial: {
+          select: {
+            id: true,
+            title: true,
+            type: true,
+            durationSeconds: true,
+            thumbnailUrl: true,
+            url: true,
+            storedFileId: true,
+            topic: { select: { id: true, title: true, chapter: { select: { id: true, title: true, subject: { select: { id: true, name: true } } } } } },
+          },
+        },
+        aiVideo: {
+          select: {
+            id: true,
+            title: true,
+            durationSeconds: true,
+            thumbnailUrl: true,
+            videoUrl: true,
+            topic: { select: { id: true, title: true, chapter: { select: { id: true, title: true, subject: { select: { id: true, name: true } } } } } },
+          },
+        },
+      },
+    }),
+
+    prisma.contentProgress.findMany({
+      where: { schoolId, studentId: student.id },
+      select: {
+        contentKind: true,
+        studyMaterialId: true,
+        aiVideoId: true,
+        status: true,
+        lastPositionSeconds: true,
+        watchedSeconds: true,
+        completionPercentage: true,
+      },
+    }),
   ]);
+
+  const disabledSubjectIds = new Set(disabledSubjectConfigsRaw.map((c) => c.subjectId));
+  const filteredSubjectsRaw = subjectsRaw.filter((s) => !disabledSubjectIds.has(s.id));
 
   // Index helpers
   const teachersBySubject = new Map();
@@ -335,7 +427,7 @@ async function getStudentDashboard(schoolId, actor) {
   const chaptersFlat = [];
   const progressBySubject = [];
 
-  const subjects = subjectsRaw.map((sub) => {
+  const subjects = filteredSubjectsRaw.map((sub) => {
     let subCompleted = 0;
     let subUnlocked = 0;
     let subLocked = 0;
@@ -483,6 +575,24 @@ async function getStudentDashboard(schoolId, actor) {
     attendanceSummary,
   });
 
+  const progressByMaterial = new Map();
+  const progressByVideo = new Map();
+  for (const cp of contentProgressRaw) {
+    if (cp.studyMaterialId) progressByMaterial.set(cp.studyMaterialId, cp);
+    if (cp.aiVideoId) progressByVideo.set(cp.aiVideoId, cp);
+  }
+  const assignedContent = assignedContentRaw.map((ca) => ({
+    id: ca.id,
+    contentKind: ca.contentKind,
+    isRequired: ca.isRequired,
+    availableUntil: ca.availableUntil,
+    studyMaterial: ca.studyMaterial,
+    aiVideo: ca.aiVideo,
+    progress: ca.studyMaterialId
+      ? progressByMaterial.get(ca.studyMaterialId) || null
+      : progressByVideo.get(ca.aiVideoId) || null,
+  }));
+
   return {
     profile: {
       studentProfileId: student.id,
@@ -563,6 +673,8 @@ async function getStudentDashboard(schoolId, actor) {
       unreadCount: unreadNotificationsCount,
       recent: notificationsRaw,
     },
+    upcomingLiveClasses: upcomingLiveClassesRaw,
+    assignedContent,
   };
 }
 

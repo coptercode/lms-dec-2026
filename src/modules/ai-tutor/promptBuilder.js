@@ -4,6 +4,7 @@ const MODE_INSTRUCTIONS = {
   example: 'Walk through step-by-step worked example(s), explaining the reason behind each step and summarizing the reusable method.',
   summary: 'Provide a concise, well-organized revision summary highlighting core concepts, formulas/terms, and essential takeaways.',
   revision: 'Provide focused revision guidance with prioritized weak areas (if student performance data is provided), active-recall questions, and practical next study steps.',
+  practice: 'Generate level-appropriate practice questions with varied difficulty based on the curriculum context. Provide hints or clearly separated answer explanations after the questions so the student can try first.',
 };
 
 function buildSystemPrompt({

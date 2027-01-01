@@ -5,6 +5,7 @@ const {
   assertSchoolRecord,
   assertSectionInSchool,
   assertTeacherAssignedToSectionSubject,
+  getTeacherAssignedScopes,
   getParentLinkedScopes,
 } = require('../../utils/ownership');
 const { parsePagination, paginatedResponse } = require('../../utils/pagination');
@@ -12,6 +13,7 @@ const { logAudit } = require('../../utils/audit');
 const { dispatchNotification } = require('../notifications/notifications.service');
 const { isStaffRole } = require('../../constants/roles');
 const { notifyAnnouncementPublished, notifyLiveClassScheduled } = require('../notifications/triggers');
+const { getLiveClassProviderStatus, createJitsiMeeting } = require('./liveClassProvider');
 
 async function listAnnouncements(schoolId, query, actor) {
   const { page, limit, skip } = parsePagination(query);
@@ -183,12 +185,26 @@ async function markMessageRead(id, schoolId, userId) {
 async function listLiveClasses(schoolId, query, actor) {
   const { page, limit, skip } = parsePagination(query);
   let sectionFilter = query.sectionId;
+  let teacherScopeFilter = null;
 
   if (actor.role === 'student') {
     if (!actor.studentProfile?.sectionId) {
       return paginatedResponse([], 0, { page, limit });
     }
     sectionFilter = actor.studentProfile.sectionId;
+  } else if (actor.role === 'teacher') {
+    const { pairs } = await getTeacherAssignedScopes(actor.teacherProfile?.id, schoolId);
+    const orClauses = [];
+    if (actor.teacherProfile?.id) {
+      orClauses.push({ teacherId: actor.teacherProfile.id });
+    }
+    for (const p of pairs) {
+      orClauses.push({ sectionId: p.sectionId, subjectId: p.subjectId });
+    }
+    if (orClauses.length === 0) {
+      return paginatedResponse([], 0, { page, limit });
+    }
+    teacherScopeFilter = { OR: orClauses };
   } else if (actor.role === 'parent') {
     const { sectionIds } = await getParentLinkedScopes(actor.id, schoolId);
     if (query.studentId) {
@@ -216,11 +232,20 @@ async function listLiveClasses(schoolId, query, actor) {
     }
   }
 
-  const where = {
-    schoolId,
-    ...(sectionFilter ? { sectionId: sectionFilter } : {}),
-    ...(query.subjectId ? { subjectId: query.subjectId } : {}),
-  };
+  const fromDate = query.from ? new Date(query.from) : null;
+  const toDate = query.to ? new Date(query.to) : null;
+  if (fromDate && Number.isNaN(fromDate.getTime())) throw new AppError(400, 'Invalid "from" date filter');
+  if (toDate && Number.isNaN(toDate.getTime())) throw new AppError(400, 'Invalid "to" date filter');
+
+  const andClauses = [{ schoolId }];
+  if (sectionFilter) andClauses.push({ sectionId: sectionFilter });
+  if (query.subjectId) andClauses.push({ subjectId: query.subjectId });
+  if (query.status) andClauses.push({ status: query.status });
+  if (fromDate) andClauses.push({ scheduledEnd: { gte: fromDate } });
+  if (toDate) andClauses.push({ scheduledStart: { lte: toDate } });
+  if (teacherScopeFilter) andClauses.push(teacherScopeFilter);
+
+  const where = { AND: andClauses };
 
   const [items, total] = await Promise.all([
     prisma.liveClass.findMany({
@@ -246,13 +271,48 @@ async function createLiveClass(schoolId, data, actor) {
   }
   await assertSectionInSchool(data.sectionId, schoolId);
 
-  const teacherId = data.teacherId || actor.teacherProfile?.id;
-  if (!teacherId) throw new AppError(400, 'teacherId is required');
-  await assertSchoolRecord('teacherProfile', teacherId, schoolId, 'TeacherProfile');
+  let teacherId;
+  if (actor.role === 'teacher') {
+    if (!actor.teacherProfile?.id) {
+      throw new AppError(403, 'Teacher profile not found');
+    }
+    if (data.teacherId && data.teacherId !== actor.teacherProfile.id) {
+      throw new AppError(403, 'Faculty cannot schedule live classes on behalf of another teacher');
+    }
+    teacherId = actor.teacherProfile.id;
+  } else {
+    teacherId = data.teacherId || actor.teacherProfile?.id;
+    if (!teacherId) throw new AppError(400, 'teacherId is required');
+    await assertSchoolRecord('teacherProfile', teacherId, schoolId, 'TeacherProfile');
+  }
 
   const subject = await prisma.subject.findUnique({ where: { id: data.subjectId } });
   if (!subject || (subject.schoolId && subject.schoolId !== schoolId)) {
     throw new AppError(404, 'Subject not found for this school');
+  }
+
+  await assertTeacherAssignedToSectionSubject(
+    actor,
+    schoolId,
+    { sectionId: data.sectionId, subjectId: data.subjectId },
+    'You are not assigned to schedule live classes for this section and subject'
+  );
+
+  let meetingUrl = data.meetingUrl || null;
+  let provider = data.provider ?? null;
+  let externalMeetingId = data.externalMeetingId ?? null;
+
+  if (data.autoGenerateMeeting) {
+    const generated = createJitsiMeeting({
+      title: data.title,
+      schoolId,
+      sectionId: data.sectionId,
+    });
+    meetingUrl = generated.meetingUrl;
+    provider = generated.provider;
+    externalMeetingId = generated.externalMeetingId;
+  } else if (!meetingUrl) {
+    throw new AppError(400, 'Provide a meetingUrl or enable autoGenerateMeeting with Jitsi Meet configured');
   }
 
   const liveClass = await prisma.liveClass.create({
@@ -263,9 +323,9 @@ async function createLiveClass(schoolId, data, actor) {
       teacherId,
       title: data.title,
       description: data.description ?? null,
-      meetingUrl: data.meetingUrl,
-      provider: data.provider ?? null,
-      externalMeetingId: data.externalMeetingId ?? null,
+      meetingUrl,
+      provider,
+      externalMeetingId,
       recordingUrl: data.recordingUrl ?? null,
       status: data.status || 'scheduled',
       cancelledReason: data.cancelledReason ?? null,
@@ -826,6 +886,7 @@ module.exports = {
   sendDirectMessage,
   markMessageRead,
   listLiveClasses,
+  getLiveClassProviderStatus,
   createLiveClass,
   updateLiveClass,
   deleteLiveClass,

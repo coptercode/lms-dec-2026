@@ -28,6 +28,7 @@ router.get('/messages/sent', controller.listSent);
 router.post('/messages', validate(sendDirectMessageSchema), controller.sendDirectMessage);
 router.patch('/messages/:id/read', controller.markMessageRead);
 
+router.get('/live-classes/provider-status', controller.getLiveClassProviderStatus);
 router.get('/live-classes', controller.listLiveClasses);
 router.post('/live-classes', staffRoles, validate(createLiveClassSchema), controller.createLiveClass);
 router.patch('/live-classes/:id', staffRoles, validate(updateLiveClassSchema), controller.updateLiveClass);
