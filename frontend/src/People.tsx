@@ -1,3 +1,4 @@
+import type { Role } from "./api";
 export type Look = { src: string };
 export const looks: Look[] = ["s0", "s1", "s2", "s3"].map((n) => ({ src: `/art/${n}.png` }));
 export function Person({ src, x, y, width = 120, className }: Look & { x?: number; y?: number; width?: number; className?: string }) {
@@ -11,3 +12,6 @@ export const ClassGroup = () => (
     <Art n="rocket" x={440} y={30} s={100} /><Art n="books" x={80} y={40} s={90} /><Art n="trophy" x={245} y={45} s={120} />
   </svg>
 );
+
+// Use the API role codes rather than guessing roles from a profile name.
+export const roleLabels: Record<Role, string> = { STUDENT: "Student", PARENT: "Parent", TEACHER: "Teacher", COORDINATOR: "Coordinator", SCHOOL_ADMIN: "School admin", CONTENT_REVIEWER: "Content reviewer", SUPER_ADMIN: "Super admin", SUPPORT: "Support" };

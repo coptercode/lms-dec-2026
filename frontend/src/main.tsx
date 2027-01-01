@@ -2,10 +2,10 @@ import { StrictMode, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 import { Logo } from "./Art";
-import { ClassGroup, Person, looks } from "./People";
+import { ClassGroup, Person, looks, roleLabels } from "./People";
 import { Overview } from "./Overview";
 import { SideList } from "./Kuest";
-import { api, ApiError, type Dashboard, type Row } from "./api";
+import { api, ApiError, AUTH_EXPIRED, hasSession, type Dashboard } from "./api";
 import { DataTable, Loading, Notice, label } from "./ui";
 import { Courses, Reviews } from "./Features";
 import { TreasureQuest } from "./TreasureQuest";
@@ -20,26 +20,39 @@ function App() {
   const [page, setPage] = useState(location.hash.slice(1) || "overview");
   const [search, setSearch] = useState("");
   const [menu, setMenu] = useState(false);
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
 
   async function load() {
-    try { setData(await api.dashboard()); setError(""); }
+    try { if (!hasSession()) { setData(null); return; } const dashboard = await api.dashboard(); if (hasSession()) { setData(dashboard); setError(""); } }
     catch (e) {
-      if (e instanceof ApiError && e.status === 401) setData(null);
+      if (e instanceof ApiError && e.status === 401) { setData(null); setError("Session expired. Please sign in again."); }
       else setError((e as Error).message + ". Check that the backend is running.");
-    }
-    setLoading(false);
+    } finally { setLoading(false); }
   }
   useEffect(() => {
-    load();
+    void load();
+    const expired = () => { setData(null); setLoading(false); };
+    addEventListener(AUTH_EXPIRED, expired);
     const go = () => { setPage(location.hash.slice(1) || "overview"); setSearch(""); setMenu(false); };
     addEventListener("hashchange", go);
-    return () => removeEventListener("hashchange", go);
+    return () => { removeEventListener("hashchange", go); removeEventListener(AUTH_EXPIRED, expired); };
   }, []);
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    try { await api.login(Object.fromEntries(new FormData(event.currentTarget))); location.hash = ""; await load(); }
-    catch (e) { setError((e as Error).message); }
+    if (signingIn) return;
+    const form = new FormData(event.currentTarget);
+    setSigningIn(true); setError("");
+    try {
+      if (challenge) { await api.verifyMfa(challenge, String(form.get("code"))); setChallenge(null); }
+      else {
+        const result = await api.login({ email: String(form.get("email")), password: String(form.get("password")) });
+        if ("mfaRequired" in result) { setChallenge(result.challengeToken); return; }
+      }
+      location.hash = ""; await load();
+    } catch (e) { setError((e as Error).message); }
+    finally { setSigningIn(false); }
   }
 
   if (loading) return <main className="p-8"><Loading /></main>;
@@ -51,17 +64,18 @@ function App() {
           <h1 className="title text-5xl">LearnSphere<span>Learn every day</span></h1>
           <p>Classes 9 to 12. Sign in to continue.</p>
           <Notice text={error} />
+          {challenge ? <><label className="block">Authenticator code<input className="field" name="code" inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" required /></label><button type="button" className="underline" onClick={() => {setChallenge(null);setError("");}}>Back to sign in</button></> : <>
           <label className="block">Email<input className="field" name="email" type="email" autoComplete="username" required /></label>
-          <label className="block">Password<input className="field" name="password" type="password" autoComplete="current-password" required /></label>
-          <button className="btn w-full">Sign in</button>
+          <label className="block">Password<input className="field" name="password" type="password" autoComplete="current-password" required /></label></>}
+          <button className="btn w-full" disabled={signingIn}>{signingIn ? "Please wait…" : challenge ? "Verify code" : "Sign in"}</button>
         </form>
         <div className="art"><ClassGroup /></div>
       </div>
     </main>
   );
 
-  const lists = Object.entries(data).filter(([, v]) => Array.isArray(v)).map(([k]) => k);
-  const extra = data.role === "student" ? ["courses", "treasure_quest"] : data.role === "teacher" ? ["reviews"] : [];
+  const lists = Object.keys(data.sections);
+  const extra = data.role === "STUDENT" ? ["courses", "treasure_quest"] : ["TEACHER", "COORDINATOR", "SCHOOL_ADMIN"].includes(data.role) || (data.role === "SUPER_ADMIN" && data.school) ? ["reviews"] : [];
   const pages = ["overview", ...extra, ...lists];
   const current = pages.includes(page) ? page : "overview"; // role-based route guard
   const side = lists.filter((k) => k !== "results").slice(0, 2); // any list the API returns shows up automatically
@@ -79,12 +93,13 @@ function App() {
       </aside>
       <main className="min-w-0 flex-1 p-4 md:p-8">
         <header className="mb-6 flex flex-wrap items-center gap-3">
-          <div className="mr-auto"><p className="text-sm">{label(data.role)} / {label(current)}</p><h1 className="font-display text-3xl">{label(current)}</h1></div>
+          <div className="mr-auto"><p className="text-sm">{roleLabels[data.role]} / {label(current)}</p><h1 className="font-display text-3xl">{label(current)}</h1></div>
           {current !== "overview" && current !== "reviews" && current !== "treasure_quest" && <input className="field max-w-xs" type="search" aria-label="Search this page" placeholder="Search this page" value={search} onChange={(e) => setSearch(e.target.value)} />}
-          <details className="relative"><summary className="btn flex cursor-pointer list-none items-center">{data.name ?? label(data.role)}</summary>
-            <div className="card absolute right-0 z-10 mt-2 w-56"><p>{data.school}</p><button className="btn mt-3" onClick={() => api.logout().then(() => { location.hash = ""; setData(null); }).catch((e) => setError(e.message))}>Sign out</button></div></details>
+          <details className="relative"><summary className="btn flex cursor-pointer list-none items-center">{data.name ?? roleLabels[data.role]}</summary>
+            <div className="card absolute right-0 z-10 mt-2 w-56"><p>{data.school}</p><button className="btn mt-3" onClick={() => api.logout().catch((e) => setError(e.message)).finally(() => { location.hash = ""; setData(null); })}>Sign out</button></div></details>
         </header>
         <Notice text={error} />
+        {data.warnings.length > 0 && <Notice text={data.warnings.join(" · ")} />}
         {current !== "overview" && current !== "treasure_quest" && (
           <div className="card mb-4 flex items-center gap-4 overflow-hidden py-0">
             <Person {...looks[pages.indexOf(current) % looks.length]} width={96} className="mt-3 shrink-0" />
@@ -93,12 +108,12 @@ function App() {
         )}
         {current === "overview" && <Overview data={data} lists={lists} />}
         {current === "courses" && <Courses search={search} onChange={load} />}
-        {current === "reviews" && <Reviews />}
-        {current === "treasure_quest" && data.role === "student" && <TreasureQuest />}
-        {lists.includes(current) && <section className="card"><DataTable key={current} rows={data[current] as Row[]} search={search} /></section>}
+        {current === "reviews" && <Reviews role={data.role} />}
+        {current === "treasure_quest" && data.role === "STUDENT" && <TreasureQuest studentId={data.userId} />}
+        {lists.includes(current) && <section className="card"><DataTable key={current} rows={data.sections[current]} search={search} /></section>}
       </main>
       {current === "overview" && side.length > 0 && (
-        <aside className="border-l border-slate-200 bg-white p-4 xl:w-72 xl:shrink-0">{side.map((k) => <SideList key={k} title={label(k)} rows={data[k] as Row[]} />)}</aside>
+        <aside className="border-l border-slate-200 bg-white p-4 xl:w-72 xl:shrink-0">{side.map((k) => <SideList key={k} title={label(k)} rows={data.sections[k]} />)}</aside>
       )}
     </div>
   );

@@ -7,11 +7,15 @@ const UNIT_IDS = ["geometry", "motion"] as const;
 const LEVEL_COUNT = 5;
 type PracticeProgress = { cleared: number; coins: number; keys: number };
 
-function readPracticeProgress(): PracticeProgress {
+function storageKey(studentId: string) { return `${STORAGE_KEY}:${studentId}`; }
+function questUrl(studentId: string) { return `${QUEST_URL}?student=${encodeURIComponent(studentId)}`; }
+function readPracticeProgress(studentId: string): PracticeProgress {
   const empty = { cleared: 0, coins: 0, keys: 0 };
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    const raw = JSON.parse(localStorage.getItem(storageKey(studentId)) || "null");
     if (!raw || raw.version !== 2 || !Array.isArray(raw.explorers)) return empty;
+    const progress = raw.progress;
+    if (progress && Array.isArray(progress.done) && Number.isFinite(progress.coins) && Number.isFinite(progress.keys)) return { cleared: progress.done.length, coins: progress.coins, keys: progress.keys };
     const explorer = raw.explorers.find((entry: { id?: string } | null) => entry?.id === raw.active);
     if (!explorer) return empty;
     let cleared = 0;
@@ -28,12 +32,12 @@ function readPracticeProgress(): PracticeProgress {
   }
 }
 
-export function TreasureQuestCard() {
-  const [progress, setProgress] = useState(readPracticeProgress);
+export function TreasureQuestCard({ studentId }: { studentId: string }) {
+  const [progress, setProgress] = useState(() => readPracticeProgress(studentId));
   useEffect(() => {
-    const update = () => setProgress(readPracticeProgress());
+    const update = () => setProgress(readPracticeProgress(studentId));
     const onStorage = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY || event.key === null) update();
+      if (event.key === storageKey(studentId) || event.key === null) update();
     };
     window.addEventListener("storage", onStorage);
     window.addEventListener("focus", update);
@@ -42,7 +46,7 @@ export function TreasureQuestCard() {
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("focus", update);
     };
-  }, []);
+  }, [studentId]);
 
   return (
     <section aria-labelledby="treasure-quest-title" className="mb-5 overflow-hidden rounded-3xl border-2 border-[#ddb256] bg-[#073b51] text-white shadow-sm">
@@ -67,23 +71,24 @@ export function TreasureQuestCard() {
             <div><strong className="block text-xl text-[#ffe091]">{progress.coins}</strong><span className="text-xs text-[#c9e5e3]">Coins</span></div>
             <div><strong className="block text-xl text-[#ffe091]">{progress.keys}</strong><span className="text-xs text-[#c9e5e3]">Keys</span></div>
           </div>
-          <p className="text-xs text-[#c9e5e3]">Practice progress on this device. Keys are not exam lifelines.</p>
+          <p className="text-xs text-[#c9e5e3]">Local practice progress for this learner on this device. Keys are not exam lifelines.</p>
         </div>
       </div>
     </section>
   );
 }
 
-export function TreasureQuest() {
+export function TreasureQuest({ studentId }: { studentId: string }) {
+  const url = questUrl(studentId);
   return (
     <section aria-label="Treasure Quest practice games" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-600">Five mini-games per unit · Unlimited retries · Practice mode</p>
-        <a href={QUEST_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-full border border-[#c29e4c] bg-white px-4 py-2 text-sm font-semibold text-[#183c45] hover:bg-[#fff4d7]">Open in new tab</a>
+        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-full border border-[#c29e4c] bg-white px-4 py-2 text-sm font-semibold text-[#183c45] hover:bg-[#fff4d7]">Open in new tab</a>
       </div>
       <iframe
         title="Treasure Quest island expeditions"
-        src={QUEST_URL}
+        src={url}
         className="block h-[82dvh] min-h-[520px] w-full rounded-3xl border-2 border-[#d9ae56] bg-[#073b51]"
       />
     </section>

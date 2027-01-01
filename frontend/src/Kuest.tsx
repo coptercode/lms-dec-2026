@@ -26,7 +26,9 @@ export function SideList({ title, rows }: { title: string; rows: Row[] }) {
     <section className="mb-5"><h2 className="mb-2 font-bold capitalize">{title}</h2>
       {!rows.length && <p className="text-slate-500">Nothing yet.</p>}
       {rows.slice(0, 8).map((r, i) => {
-        const [main, ...rest] = Object.entries(r).filter(([k]) => k !== "grade_number").map(([, v]) => String(v ?? "-"));
+        const primary = ["name", "title", "assessment", "learner", "student"].find(k => r[k] != null);
+        const main = String(primary ? r[primary] : Object.values(r)[0] ?? "Record");
+        const rest = Object.entries(r).filter(([k,v]) => k !== primary && v != null).map(([,v]) => String(v));
         return (
           <div key={i} className="mb-2 flex items-center gap-2">
             <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-cyan"><Person {...looks[i % 4]} width={36} /></span>

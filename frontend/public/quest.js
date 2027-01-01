@@ -11,10 +11,11 @@
   // Coordinates are percentages of the original map image, anchored on the island beaches.
   const POS = [[13,68],[28,35],[48,64],[70,33],[87,68]];
   const app = document.getElementById("app");
-  const KEY = "learnsphere.treasurequest.practice.v2";
+  const store = window.QuestProgressStore;
+  const KEY = store.key;
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   let storageAvailable = true, storage;
-  try { storage = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { storage = null; }
+  try { storage = store.load(); } catch { storage = null; }
   if (!storage || storage.version !== 2 || !Array.isArray(storage.explorers) || !storage.explorers.length) {
     storage = { version: 2, active: "explorer", explorers: [{ id:"explorer", name:"Explorer", units:{} }] };
   }
@@ -35,7 +36,13 @@
   const allCoins = ()=>packs.reduce((sum,p)=>sum+clearedCount(unit(player(),p.id))*100,0);
   const allKeys = ()=>packs.reduce((sum,p)=>sum+Number(earned(unit(player(),p.id))),0);
   const nextLevel = ()=>LEVELS.findIndex((_,i)=>!passed(i));
-  function save() { try { localStorage.setItem(KEY,JSON.stringify(storage)); storageAvailable=true; } catch { storageAvailable=false; } }
+  function save() {
+    // Island IDs are stable indices across packs (0–4, 5–9, ...).
+    const done = packs.flatMap((p, packIndex) => LEVELS.flatMap((_, levelIndex) =>
+      passed(levelIndex, unit(player(), p.id)) ? [packIndex * LEVELS.length + levelIndex] : []));
+    try { store.save(storage, { done, keys: allKeys(), coins: allCoins() }); storageAvailable=true; }
+    catch { storageAvailable=false; }
+  }
   function fmt(ms) { const n=Math.max(0,Math.floor(ms/1000)); return `${Math.floor(n/60).toString().padStart(2,"0")}:${(n%60).toString().padStart(2,"0")}`; }
   function shuffle(arr) { const a=arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
   const now=()=>performance.now();
