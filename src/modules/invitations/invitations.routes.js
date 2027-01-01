@@ -18,6 +18,7 @@ router.post('/accept', authLimiter, validate(acceptInvitationSchema), controller
 
 // Admin-only management endpoints
 const adminRoles = [authenticate, authorize('super_admin')];
+router.get('/email-status', ...adminRoles, controller.getEmailStatus);
 router.get('/', ...adminRoles, controller.listInvitations);
 router.post('/', ...adminRoles, validate(createInvitationSchema), controller.createInvitation);
 router.post('/bulk', ...adminRoles, validate(bulkInvitationSchema), controller.bulkCreateInvitations);

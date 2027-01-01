@@ -20,5 +20,6 @@ router.delete('/parent-links/:id', adminRoles, controller.deleteParentLink);
 router.get('/:id', adminRoles, controller.getUserById);
 router.patch('/:id', adminRoles, validate(updateUserSchema), controller.updateUser);
 router.post('/:id/issue-activation', adminRoles, controller.issueActivation);
+router.post('/:id/issue-password-reset', adminRoles, controller.issuePasswordReset);
 
 module.exports = router;

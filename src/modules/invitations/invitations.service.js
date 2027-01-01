@@ -1,13 +1,35 @@
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const prisma = require('../../config/prisma');
+const env = require('../../config/env');
 const { AppError } = require('../../utils/errors');
 const { encryptField, decryptField } = require('../../utils/crypto');
 const { parsePagination, paginatedResponse } = require('../../utils/pagination');
 const { logAudit } = require('../../utils/audit');
 const { isActiveRole } = require('../../constants/roles');
 const { hashResetToken, sanitizeUser } = require('../auth/auth.service');
-const { defaultEmailProvider } = require('../notifications/providers');
+const { getEmailProvider, getEmailProviderStatus } = require('../notifications/providers');
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getDeliveryMessage(deliveryStatus) {
+  if (deliveryStatus === 'sent') return null;
+  if (deliveryStatus === 'failed') {
+    return 'Email delivery failed. Verify email provider configuration and try resending.';
+  }
+  return 'Email delivery is unavailable because no email provider is configured on the server.';
+}
+
+function getEmailStatus() {
+  return getEmailProviderStatus();
+}
 
 function generateInviteToken() {
   const rawToken = crypto.randomBytes(32).toString('hex');
@@ -36,6 +58,7 @@ function sanitizeInvitation(inv) {
     linkedStudentIds: inv.linkedStudentIds || [],
     status: effectiveStatus,
     deliveryStatus: inv.deliveryStatus,
+    deliveryMessage: getDeliveryMessage(inv.deliveryStatus),
     resendCount: inv.resendCount,
     expiresAt: inv.expiresAt,
     lastSentAt: inv.lastSentAt,
@@ -47,18 +70,59 @@ function sanitizeInvitation(inv) {
   };
 }
 
-async function sendInvitationEmail({ email, fullName, role, expiresAt, schoolName, isResend = false }) {
+async function sendInvitationEmail({ email, fullName, role, expiresAt, schoolName, rawToken, isResend = false }) {
   try {
-    const result = await defaultEmailProvider.send({
+    const provider = getEmailProvider();
+    const activationUrl = rawToken
+      ? `${env.appUrl}/activate?token=${encodeURIComponent(rawToken)}`
+      : null;
+    const roleLabel =
+      role === 'super_admin'
+        ? 'Admin'
+        : role === 'teacher'
+          ? 'Faculty'
+          : role === 'student'
+            ? 'Student'
+            : 'Parent';
+    const expiryText = expiresAt.toUTCString();
+    const schoolSuffix = schoolName ? ` for ${schoolName}` : '';
+    const textLines = [
+      `Hello ${fullName},`,
+      '',
+      `You have been invited to join Multi-Board LMS as ${roleLabel}${schoolSuffix}.`,
+      ...(activationUrl ? ['', `Activate your account using this link:`, activationUrl] : []),
+      '',
+      `This invitation expires on ${expiryText}.`,
+      'If you did not expect this invitation, you can safely ignore this email.',
+    ];
+    const html = [
+      `<p>Hello ${escapeHtml(fullName)},</p>`,
+      `<p>You have been invited to join <strong>Multi-Board LMS</strong> as <strong>${escapeHtml(roleLabel)}</strong>${schoolName ? ` for <strong>${escapeHtml(schoolName)}</strong>` : ''}.</p>`,
+      ...(activationUrl
+        ? [
+            `<p><a href="${escapeHtml(activationUrl)}">Activate your account</a></p>`,
+            `<p style="word-break:break-all;color:#475569;font-size:12px;">${escapeHtml(activationUrl)}</p>`,
+          ]
+        : []),
+      `<p>This invitation expires on ${escapeHtml(expiryText)}.</p>`,
+      '<p>If you did not expect this invitation, you can safely ignore this email.</p>',
+    ].join('\n');
+
+    const result = await provider.send({
       to: email,
       subject: isResend
         ? 'Reminder: Complete your LMS account setup'
         : 'You are invited to join Multi-Board LMS',
-      body: `Hello ${fullName}, you have been invited as ${role}${schoolName ? ` for ${schoolName}` : ''}. Your invitation expires on ${expiresAt.toISOString()}.`,
+      body: textLines.join('\n'),
+      html,
       metadata: { purpose: 'invitation', role, isResend, expiresAt: expiresAt.toISOString() },
     });
+    if (result?.status === 'failed' && result?.errorMessage) {
+      console.warn(`[invitations] Email delivery failed (provider=${result.provider || 'unknown'}): ${result.errorMessage}`);
+    }
     return result?.status || 'skipped';
-  } catch {
+  } catch (err) {
+    console.warn(`[invitations] Email delivery error: ${String(err?.message || 'unexpected error').slice(0, 200)}`);
     return 'failed';
   }
 }
@@ -290,17 +354,9 @@ async function createInvitation(data, schoolId, actor, ipAddress) {
   );
   await assertSchoolSeatAvailability(prisma, targetSchoolId, data.role, 1);
 
-  const { tokenHash } = generateInviteToken();
+  const { rawToken, tokenHash } = generateInviteToken();
   const ttlHours = data.ttlHours || 72;
   const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
-
-  const deliveryStatus = await sendInvitationEmail({
-    email,
-    fullName: data.fullName.trim(),
-    role: data.role,
-    expiresAt,
-    schoolName: school?.name || null,
-  });
 
   const created = await prisma.userInvitation.create({
     data: {
@@ -323,7 +379,7 @@ async function createInvitation(data, schoolId, actor, ipAddress) {
       linkedStudentIds: data.role === 'parent' ? validatedStudentIds : null,
       tokenHash,
       status: 'pending',
-      deliveryStatus,
+      deliveryStatus: 'skipped',
       expiresAt,
       lastSentAt: new Date(),
       invitedById: actor.id,
@@ -334,17 +390,38 @@ async function createInvitation(data, schoolId, actor, ipAddress) {
     },
   });
 
+  const deliveryStatus = await sendInvitationEmail({
+    email,
+    fullName: data.fullName.trim(),
+    role: data.role,
+    expiresAt,
+    schoolName: school?.name || null,
+    rawToken,
+  });
+
+  const finalRecord =
+    deliveryStatus !== 'skipped'
+      ? await prisma.userInvitation.update({
+          where: { id: created.id },
+          data: { deliveryStatus },
+          include: {
+            school: { select: { id: true, name: true, code: true } },
+            invitedBy: { select: { id: true, fullName: true, email: true } },
+          },
+        })
+      : created;
+
   await logAudit({
     schoolId: targetSchoolId,
     userId: actor.id,
     action: 'INVITATION_CREATED',
     entityType: 'UserInvitation',
-    entityId: created.id,
+    entityId: finalRecord.id,
     metadata: { email, role: data.role, deliveryStatus, expiresAt: expiresAt.toISOString() },
     ipAddress,
   });
 
-  return sanitizeInvitation(created);
+  return sanitizeInvitation(finalRecord);
 }
 
 async function bulkCreateInvitations(payload, schoolId, actor, ipAddress) {
@@ -432,7 +509,7 @@ async function bulkCreateInvitations(payload, schoolId, actor, ipAddress) {
   const created = await prisma.$transaction(async (tx) => {
     const rows = [];
     for (const p of prepared) {
-      const { tokenHash } = generateInviteToken();
+      const { rawToken, tokenHash } = generateInviteToken();
       const row = await tx.userInvitation.create({
         data: {
           schoolId: p.targetSchoolId,
@@ -464,7 +541,7 @@ async function bulkCreateInvitations(payload, schoolId, actor, ipAddress) {
           invitedBy: { select: { id: true, fullName: true, email: true } },
         },
       });
-      rows.push({ row, schoolName: p.school?.name || null });
+      rows.push({ row, rawToken, schoolName: p.school?.name || null });
     }
     return rows;
   });
@@ -481,6 +558,7 @@ async function bulkCreateInvitations(payload, schoolId, actor, ipAddress) {
       role: entry.row.role,
       expiresAt: entry.row.expiresAt,
       schoolName: entry.schoolName,
+      rawToken: entry.rawToken,
     });
     if (status === 'sent') sentCount += 1;
     else if (status === 'failed') failedCount += 1;
@@ -528,9 +606,22 @@ async function resendInvitation(id, data, actor, ipAddress) {
     throw new AppError(400, 'Cannot resend a cancelled invitation');
   }
 
-  const { tokenHash } = generateInviteToken();
+  const { rawToken, tokenHash } = generateInviteToken();
   const ttlHours = data.ttlHours || 72;
   const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
+
+  // Rotate token hash first so the old token is immediately invalidated
+  await prisma.userInvitation.update({
+    where: { id },
+    data: {
+      tokenHash,
+      status: 'pending',
+      expiresAt,
+      deliveryStatus: 'skipped',
+      lastSentAt: new Date(),
+      resendCount: { increment: 1 },
+    },
+  });
 
   const deliveryStatus = await sendInvitationEmail({
     email: existing.email,
@@ -538,19 +629,13 @@ async function resendInvitation(id, data, actor, ipAddress) {
     role: existing.role,
     expiresAt,
     schoolName: existing.school?.name || null,
+    rawToken,
     isResend: true,
   });
 
   const updated = await prisma.userInvitation.update({
     where: { id },
-    data: {
-      tokenHash,
-      status: 'pending',
-      expiresAt,
-      deliveryStatus,
-      lastSentAt: new Date(),
-      resendCount: { increment: 1 },
-    },
+    data: { deliveryStatus },
     include: {
       school: { select: { id: true, name: true, code: true } },
       invitedBy: { select: { id: true, fullName: true, email: true } },
@@ -751,6 +836,7 @@ async function acceptInvitation(data, ipAddress) {
 }
 
 module.exports = {
+  getEmailStatus,
   listInvitations,
   createInvitation,
   bulkCreateInvitations,

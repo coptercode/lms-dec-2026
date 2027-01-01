@@ -50,6 +50,12 @@ const issueActivation = asyncHandler(async (req, res) => {
   res.json({ success: true, data });
 });
 
+const issuePasswordReset = asyncHandler(async (req, res) => {
+  const schoolId = resolveSchoolId(req);
+  const data = await usersService.issuePasswordReset(req.params.id, schoolId, req.user, req.ip);
+  res.json({ success: true, data });
+});
+
 const getMyChildren = asyncHandler(async (req, res) => {
   const data = await usersService.getMyChildren(req.user.id);
   res.json({ success: true, data });
@@ -60,6 +66,7 @@ module.exports = {
   getUserById,
   updateUser,
   issueActivation,
+  issuePasswordReset,
   listParentLinks,
   createParentLink,
   updateParentLinkStatus,

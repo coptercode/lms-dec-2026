@@ -5,21 +5,36 @@ const { parsePagination, paginatedResponse } = require('../../utils/pagination')
 const { logAudit } = require('../../utils/audit');
 const { sanitizeUser, issuePasswordResetToken } = require('../auth/auth.service');
 
+function getDeliveryMessage(deliveryStatus) {
+  if (deliveryStatus === 'sent') return null;
+  if (deliveryStatus === 'failed') {
+    return 'Email delivery failed. Verify email provider configuration and retry.';
+  }
+  return 'Email delivery is unavailable because no email provider is configured on the server.';
+}
+
 async function listUsers(schoolId, query) {
   const { page, limit, skip } = parsePagination(query);
-  const where = {
-    ...(schoolId ? { schoolId } : {}),
-    ...(query.role ? { role: query.role } : {}),
-    ...(query.isActive !== undefined ? { isActive: query.isActive === 'true' } : {}),
-    ...(query.search
-      ? {
-          OR: [
-            { fullName: { contains: query.search, mode: 'insensitive' } },
-            { email: { contains: query.search, mode: 'insensitive' } },
-          ],
-        }
-      : {}),
-  };
+  const andClauses = [];
+  if (schoolId) andClauses.push({ schoolId });
+  if (query.role) andClauses.push({ role: query.role });
+  if (query.isActive !== undefined) andClauses.push({ isActive: query.isActive === 'true' });
+  if (query.boardId) andClauses.push({ school: { boardId: query.boardId } });
+  if (query.sectionId) {
+    andClauses.push({ studentProfile: { sectionId: query.sectionId } });
+  }
+  if (query.gradeLevelId) {
+    andClauses.push({ studentProfile: { section: { classRoom: { gradeLevelId: query.gradeLevelId } } } });
+  }
+  if (query.search) {
+    andClauses.push({
+      OR: [
+        { fullName: { contains: query.search, mode: 'insensitive' } },
+        { email: { contains: query.search, mode: 'insensitive' } },
+      ],
+    });
+  }
+  const where = andClauses.length > 0 ? { AND: andClauses } : {};
 
   const [items, total] = await Promise.all([
     prisma.user.findMany({
@@ -98,6 +113,13 @@ async function updateUser(id, data, schoolId, actor, ipAddress) {
         ...(data.isActive === false ? { tokenVersion: { increment: 1 } } : {}),
       },
     });
+
+    if (data.isActive === false) {
+      await tx.session.updateMany({
+        where: { userId: id, revokedAt: null },
+        data: { revokedAt: new Date(), revokedReason: 'user_deactivated' },
+      });
+    }
 
     if (existing.studentProfile) {
       const studentData = {};
@@ -348,6 +370,49 @@ async function issueActivation(userId, schoolId, actor, ipAddress) {
     purpose: 'activation',
     expiresAt: issued.expiresAt,
     deliveryStatus: issued.deliveryStatus,
+    deliveryMessage: getDeliveryMessage(issued.deliveryStatus),
+  };
+}
+
+async function issuePasswordReset(userId, schoolId, actor, ipAddress) {
+  const existing = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, email: true, role: true, schoolId: true, isActive: true },
+  });
+  if (!existing) throw new AppError(404, 'User not found');
+  if (actor.role !== 'super_admin' && existing.schoolId !== schoolId) {
+    throw new AppError(404, 'User not found');
+  }
+  if (!existing.isActive) {
+    throw new AppError(400, 'Cannot issue password reset token for an inactive user');
+  }
+  if (actor.role !== 'super_admin') {
+    throw new AppError(403, 'Only super_admin can issue password reset tokens');
+  }
+
+  const issued = await issuePasswordResetToken(existing, {
+    purpose: 'password_reset',
+    createdById: actor.id,
+    ttlHours: 1,
+  });
+
+  await logAudit({
+    schoolId: existing.schoolId,
+    userId: actor.id,
+    actorRole: actor.role,
+    action: 'USER_PASSWORD_RESET_ISSUED',
+    entityType: 'User',
+    entityId: existing.id,
+    metadata: { deliveryStatus: issued.deliveryStatus, expiresAt: issued.expiresAt.toISOString() },
+    ipAddress,
+  });
+
+  return {
+    userId: existing.id,
+    purpose: 'password_reset',
+    expiresAt: issued.expiresAt,
+    deliveryStatus: issued.deliveryStatus,
+    deliveryMessage: getDeliveryMessage(issued.deliveryStatus),
   };
 }
 
@@ -356,6 +421,7 @@ module.exports = {
   getUserById,
   updateUser,
   issueActivation,
+  issuePasswordReset,
   listParentLinks,
   createParentLink,
   updateParentLinkStatus,

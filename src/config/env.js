@@ -40,6 +40,15 @@ const env = {
   aiVideoMaxRetries: Number(process.env.AI_VIDEO_MAX_RETRIES || 3),
   // Payment gateway webhook secret (optional until configured; never faked)
   paymentWebhookSecret: (process.env.PAYMENT_WEBHOOK_SECRET || '').trim(),
+  // Frontend base URL used strictly for links inside outgoing activation/reset emails
+  appUrl: (process.env.APP_URL || process.env.FRONTEND_URL || 'http://localhost:5173')
+    .trim()
+    .replace(/\/+$/, ''),
+  // Email delivery (optional until configured; supported: resend)
+  emailProvider: (process.env.EMAIL_PROVIDER || '').trim().toLowerCase(),
+  resendApiKey: (process.env.RESEND_API_KEY || '').trim(),
+  emailFrom: (process.env.EMAIL_FROM || '').trim(),
+  emailTimeoutMs: Number(process.env.EMAIL_TIMEOUT_MS || 15000),
 };
 
 if (!env.databaseUrl) {

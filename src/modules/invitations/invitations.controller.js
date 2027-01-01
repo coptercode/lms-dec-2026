@@ -2,6 +2,10 @@ const { asyncHandler } = require('../../utils/errors');
 const { resolveSchoolId } = require('../../middleware/auth');
 const service = require('./invitations.service');
 
+const getEmailStatus = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: service.getEmailStatus() });
+});
+
 const listInvitations = asyncHandler(async (req, res) => {
   const schoolId = resolveSchoolId(req);
   const data = await service.listInvitations(schoolId, req.query);
@@ -41,6 +45,7 @@ const acceptInvitation = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  getEmailStatus,
   listInvitations,
   createInvitation,
   bulkCreateInvitations,

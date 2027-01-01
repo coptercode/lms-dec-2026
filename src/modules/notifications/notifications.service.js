@@ -1,7 +1,8 @@
 const prisma = require('../../config/prisma');
 const { AppError } = require('../../utils/errors');
+const { decryptField } = require('../../utils/crypto');
 const { parsePagination, paginatedResponse } = require('../../utils/pagination');
-const { defaultEmailProvider, defaultSmsProvider } = require('./providers');
+const { getEmailProvider, defaultSmsProvider } = require('./providers');
 
 async function getPreferences(userId) {
   const pref = await prisma.notificationPreference.findUnique({ where: { userId } });
@@ -73,9 +74,11 @@ async function updatePreferences(userId, data) {
 
 /**
  * Dispatches notification delivery records respecting the user's preferences and quiet hours.
- * Uses injected or default no-op email/SMS providers (never calls external paid APIs).
+ * Resolves real email/phone recipients from the database (never passes userId UUID as recipient).
+ * Uses the configured email provider (Resend when configured, honest skipped Noop otherwise).
  */
-async function dispatchNotification(notification, { emailProvider = defaultEmailProvider, smsProvider = defaultSmsProvider, now = new Date() } = {}) {
+async function dispatchNotification(notification, { emailProvider = null, smsProvider = defaultSmsProvider, now = new Date() } = {}) {
+  const resolvedEmailProvider = emailProvider || getEmailProvider();
   const prefs = await getPreferences(notification.userId);
   const deliveries = [];
   const deferForQuietHours = !notification.isCritical && isWithinQuietHours(now, prefs);
@@ -121,41 +124,83 @@ async function dispatchNotification(notification, { emailProvider = defaultEmail
     });
   }
 
+  let contact = { email: null, phone: null };
+  if (prefs.emailEnabled || prefs.smsEnabled) {
+    const userRow = await prisma.user.findUnique({
+      where: { id: notification.userId },
+      select: { email: true, phone: true },
+    });
+    contact.email = userRow?.email || null;
+    if (prefs.smsEnabled && userRow?.phone) {
+      try {
+        contact.phone = decryptField(userRow.phone);
+      } catch {
+        contact.phone = null;
+      }
+    }
+  }
+
   if (prefs.emailEnabled) {
-    const result = await emailProvider.send({
-      to: notification.userId,
-      subject: notification.title,
-      body: notification.body,
-      metadata: notification.metadata,
-    });
-    deliveries.push({
-      notificationId: notification.id,
-      channel: 'email',
-      provider: result.provider,
-      status: result.status,
-      externalId: result.externalId ?? null,
-      errorMessage: result.errorMessage ?? null,
-      attemptedAt: now,
-      deliveredAt: result.status === 'sent' ? now : null,
-    });
+    if (!contact?.email) {
+      deliveries.push({
+        notificationId: notification.id,
+        channel: 'email',
+        provider: resolvedEmailProvider.name,
+        status: 'skipped',
+        externalId: null,
+        errorMessage: 'User has no email address on file',
+        attemptedAt: now,
+        deliveredAt: null,
+      });
+    } else {
+      const result = await resolvedEmailProvider.send({
+        to: contact.email,
+        subject: notification.title,
+        body: notification.body,
+        metadata: notification.metadata,
+      });
+      deliveries.push({
+        notificationId: notification.id,
+        channel: 'email',
+        provider: result.provider,
+        status: result.status,
+        externalId: result.externalId ?? null,
+        errorMessage: result.errorMessage ?? null,
+        attemptedAt: now,
+        deliveredAt: result.status === 'sent' ? now : null,
+      });
+    }
   }
 
   if (prefs.smsEnabled) {
-    const result = await smsProvider.send({
-      to: notification.userId,
-      body: notification.title,
-      metadata: notification.metadata,
-    });
-    deliveries.push({
-      notificationId: notification.id,
-      channel: 'sms',
-      provider: result.provider,
-      status: result.status,
-      externalId: result.externalId ?? null,
-      errorMessage: result.errorMessage ?? null,
-      attemptedAt: now,
-      deliveredAt: result.status === 'sent' ? now : null,
-    });
+    if (!contact?.phone) {
+      deliveries.push({
+        notificationId: notification.id,
+        channel: 'sms',
+        provider: smsProvider.name,
+        status: 'skipped',
+        externalId: null,
+        errorMessage: 'User has no phone number on file',
+        attemptedAt: now,
+        deliveredAt: null,
+      });
+    } else {
+      const result = await smsProvider.send({
+        to: contact.phone,
+        body: notification.title,
+        metadata: notification.metadata,
+      });
+      deliveries.push({
+        notificationId: notification.id,
+        channel: 'sms',
+        provider: result.provider,
+        status: result.status,
+        externalId: result.externalId ?? null,
+        errorMessage: result.errorMessage ?? null,
+        attemptedAt: now,
+        deliveredAt: result.status === 'sent' ? now : null,
+      });
+    }
   }
 
   if (deliveries.length > 0) {
@@ -218,11 +263,39 @@ async function markAllNotificationsRead(userId) {
 
 async function listAuditLogs(schoolId, query, actor) {
   const { page, limit, skip } = parsePagination(query);
+  const fromDate = query.from ? new Date(query.from) : null;
+  const toDate = query.to ? new Date(query.to) : null;
+  if (fromDate && Number.isNaN(fromDate.getTime())) {
+    throw new AppError(400, 'Invalid "from" date filter');
+  }
+  if (toDate && Number.isNaN(toDate.getTime())) {
+    throw new AppError(400, 'Invalid "to" date filter');
+  }
+  const search = typeof query.search === 'string' ? query.search.trim() : '';
+
   const where = {
     ...(actor.role === 'super_admin' ? (schoolId ? { schoolId } : {}) : { schoolId }),
     ...(query.userId ? { userId: query.userId } : {}),
+    ...(query.actorRole ? { actorRole: query.actorRole } : {}),
     ...(query.action ? { action: query.action } : {}),
     ...(query.entityType ? { entityType: query.entityType } : {}),
+    ...(fromDate || toDate
+      ? {
+          createdAt: {
+            ...(fromDate ? { gte: fromDate } : {}),
+            ...(toDate ? { lte: toDate } : {}),
+          },
+        }
+      : {}),
+    ...(search
+      ? {
+          OR: [
+            { action: { contains: search, mode: 'insensitive' } },
+            { entityType: { contains: search, mode: 'insensitive' } },
+            { reason: { contains: search, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
   };
 
   const [items, total] = await Promise.all([
@@ -257,7 +330,7 @@ async function createAndDispatchNotifications({
   type,
   metadata = {},
   dedupeKey = null,
-  emailProvider = defaultEmailProvider,
+  emailProvider = null,
   smsProvider = defaultSmsProvider,
 }) {
   try {

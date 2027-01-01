@@ -14,7 +14,16 @@ const {
 } = require('../../utils/totp');
 const { logAudit } = require('../../utils/audit');
 const { isActiveRole } = require('../../constants/roles');
-const { defaultEmailProvider } = require('../notifications/providers');
+const { getEmailProvider } = require('../notifications/providers');
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function hashResetToken(rawToken) {
   return crypto.createHash('sha256').update(String(rawToken || '')).digest('hex');
@@ -25,7 +34,7 @@ function generateResetToken() {
   return { rawToken, tokenHash: hashResetToken(rawToken) };
 }
 
-async function issuePasswordResetToken(user, { purpose = 'password_reset', createdById = null, ttlHours = 1 } = {}) {
+async function issuePasswordResetToken(user, { purpose = 'password_reset', createdById = null, ttlHours = 1, emailProvider = null } = {}) {
   const { rawToken, tokenHash } = generateResetToken();
   const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
 
@@ -45,15 +54,26 @@ async function issuePasswordResetToken(user, { purpose = 'password_reset', creat
     });
   });
 
+  const isActivation = purpose === 'activation';
+  const actionUrl = isActivation
+    ? `${env.appUrl}/activate?mode=activation&token=${encodeURIComponent(rawToken)}`
+    : `${env.appUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
+  const expiryText = expiresAt.toUTCString();
+  const textBody = isActivation
+    ? `Your LMS account is ready. Activate it and set your password using this link:\n\n${actionUrl}\n\nThis link expires on ${expiryText}.`
+    : `A password reset was requested for your LMS account. Reset your password using this link:\n\n${actionUrl}\n\nThis link expires on ${expiryText}. If you did not request this, you can safely ignore this email.`;
+  const htmlBody = isActivation
+    ? `<p>Your <strong>Multi-Board LMS</strong> account is ready.</p><p><a href="${escapeHtml(actionUrl)}">Activate your account and set your password</a></p><p style="word-break:break-all;color:#475569;font-size:12px;">${escapeHtml(actionUrl)}</p><p>This link expires on ${escapeHtml(expiryText)}.</p>`
+    : `<p>A password reset was requested for your <strong>Multi-Board LMS</strong> account.</p><p><a href="${escapeHtml(actionUrl)}">Reset your password</a></p><p style="word-break:break-all;color:#475569;font-size:12px;">${escapeHtml(actionUrl)}</p><p>This link expires on ${escapeHtml(expiryText)}. If you did not request this, you can safely ignore this email.</p>`;
+
   let deliveryStatus = 'skipped';
   try {
-    const result = await defaultEmailProvider.send({
+    const provider = emailProvider || getEmailProvider();
+    const result = await provider.send({
       to: user.email,
-      subject: purpose === 'activation' ? 'Activate your LMS account' : 'Reset your LMS password',
-      body:
-        purpose === 'activation'
-          ? 'Your account has been created. Use the provided activation token to set your password.'
-          : 'A password reset was requested for your account. Use the provided token to reset your password.',
+      subject: isActivation ? 'Activate your LMS account' : 'Reset your LMS password',
+      body: textBody,
+      html: htmlBody,
       metadata: { purpose, expiresAt: expiresAt.toISOString(), tokenIssued: true },
     });
     deliveryStatus = result?.status || 'skipped';
@@ -65,7 +85,6 @@ async function issuePasswordResetToken(user, { purpose = 'password_reset', creat
   return {
     expiresAt,
     deliveryStatus,
-    _rawTokenForInternalEmailOnly: rawToken ? undefined : undefined,
   };
 }
 
