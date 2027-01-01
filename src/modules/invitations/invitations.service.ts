@@ -831,8 +831,17 @@ export class InvitationsService {
     if (!inv) throw new NotFoundError('Invitation not found');
 
     const isAdmin = isSuperAdmin(auth) || isSchoolAdminFor(auth, inv.schoolId);
-    if (!isAdmin) {
-      throw new ForbiddenError('Only school administrators can revoke invitations');
+    const isOwningTeacher =
+      inv.roleCode === RoleCode.STUDENT &&
+      inv.inviterId === auth.userId &&
+      auth.roles.some(
+        (r) =>
+          r.code === RoleCode.TEACHER &&
+          r.schoolId === inv.schoolId &&
+          (!r.expiresAt || r.expiresAt > new Date()),
+      );
+    if (!isAdmin && !isOwningTeacher) {
+      throw new ForbiddenError('Only school administrators or the inviting teacher can revoke this invitation');
     }
 
     if (inv.status === InvitationStatus.ACCEPTED || inv.status === InvitationStatus.REVOKED) {
