@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import TeacherGrading from './TeacherGrading'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from './services/api'
 
@@ -393,6 +394,15 @@ function AIStudio() {
 }
 
 export default function FacultyWorkspace({ name }: { name: string }) {
+  if (name === 'Assignments') {
+    return (
+      <div className="faculty-page">
+        <OperationForm operation={operations.Assignments[0]} />
+        <TeacherGrading />
+      </div>
+    )
+  }
+
   if (name === 'AI Content') return <AIStudio />
 
   return (
@@ -403,13 +413,14 @@ export default function FacultyWorkspace({ name }: { name: string }) {
       </div>
 
       <div className="faculty-grid">
-        {(operations[name] ?? []).map(operation => (
+        {(operations[name] ?? []).filter(operation => operation.path !== '/faculty-school/assignments/grade').map(operation => (
           <OperationForm key={operation.title} operation={operation} />
         ))}
       </div>
     </div>
   )
 }
+
 
 
 

@@ -172,4 +172,57 @@ router.post("/attendance/finalize",async (req,res) => {
     respond(res,r.rows[0].data);
 });
 
+
+router.get("/assignments/submissions", async (req,res) => {
+
+    const result = await pool.query(`
+        SELECT
+            a.assignment_id,
+            a.assignment_title,
+            a.assignment_type,
+            a.total_marks,
+            s.submission_id,
+            s.submission_status,
+            s.submitted_at,
+            to_jsonb(s)->>'submission_text' AS submission_text,
+            u.first_name,
+            u.last_name,
+            g.obtained_marks,
+            g.feedback
+        FROM assignment.assignment_submissions s
+        JOIN assignment.assignments a
+          ON a.assignment_id = s.assignment_id
+        JOIN school.student_enrolments e
+          ON e.enrolment_id = s.enrolment_id
+         AND e.school_id = a.school_id
+         AND e.section_id = a.section_id
+        JOIN school.schools sc
+          ON sc.school_id = e.school_id
+        JOIN identity.users u
+          ON u.user_id = e.student_id
+         AND u.tenant_id = sc.tenant_id
+        LEFT JOIN assignment.assignment_grades g
+          ON g.submission_id = s.submission_id
+        WHERE sc.tenant_id = $2
+          AND school.can_manage_subject(
+              $1,$2,a.section_id,a.class_subject_id,
+              'ASSIGNMENT_GRADE'
+          )
+          AND s.submission_status IN (
+              'SUBMITTED','LATE','UNDER_REVIEW','GRADED'
+          )
+        ORDER BY s.submitted_at DESC
+        LIMIT 200
+    `,[
+        req.auth!.userId,
+        req.auth!.tenantId
+    ]);
+
+    res.json({
+        success:true,
+        data:result.rows
+    });
+});
+
 export default router;
+

@@ -1,4 +1,5 @@
-﻿import TreasureHunt from './TreasureHunt'
+﻿import StudentAssignments from './StudentAssignments'
+import TreasureHunt from './TreasureHunt'
 import AssessmentPlayer from './AssessmentPlayer'
 import VideoPlayer from './VideoPlayer'
 import { useEffect, useState } from 'react'
@@ -241,6 +242,10 @@ function DataPanel({ title, path }: { title: string; path: string }) {
 }
 
 export default function ModuleView({ name }: { name: string }) {
+  if (name === 'Assignments') {
+    return <StudentAssignments />
+  }
+
   if (name === 'Treasure Hunt') {
     return <TreasureHunt />
   }
@@ -265,6 +270,7 @@ export default function ModuleView({ name }: { name: string }) {
     </div>
   )
 }
+
 
 
 
