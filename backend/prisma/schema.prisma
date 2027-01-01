@@ -1,0 +1,78 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  PARENT
+  TEACHER
+  ACADEMIC_COORDINATOR
+  SCHOOL_ADMIN
+  CONTENT_REVIEWER
+  PLATFORM_SUPER_ADMIN
+  SUPPORT_AGENT
+}
+
+enum BoardType {
+  TAMIL_NADU_STATE_BOARD
+  CBSE
+  ICSE
+  ISC
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole
+
+  // Super Admin can have null schoolId.
+  // Other school users belong to a school.
+  schoolId     String?  @db.Uuid
+  school       School?  @relation(fields: [schoolId], references: [id], onDelete: SetNull)
+
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([role])
+  @@index([schoolId])
+}
+
+model Board {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  code      BoardType @unique
+
+  schools   School[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model School {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  email     String?  @unique
+  phone     String?
+  address   String?
+
+  boardId   String   @db.Uuid
+  board     Board    @relation(fields: [boardId], references: [id])
+
+  users     User[]
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([boardId])
+}
