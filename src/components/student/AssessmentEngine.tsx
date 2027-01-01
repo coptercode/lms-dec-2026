@@ -1,3 +1,4 @@
+import { passesGate, rawPercentage } from '../../progression';
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
@@ -31,7 +32,7 @@ export const AssessmentEngine: React.FC = () => {
     subjects,
     routeParams,
     setGradedExamActive,
-    recordAssessmentAttempt,
+    pendingMarking, queueMarking, recordAssessmentAttempt,
     navigate,
   } = useLMS();
 
@@ -43,7 +44,7 @@ export const AssessmentEngine: React.FC = () => {
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [marked, setMarked] = useState<Record<string, boolean>>({});
   const [secondsLeft, setSecondsLeft] = useState(1200);
-  const [autosaveLabel, setAutosaveLabel] = useState('All changes saved');
+  const [autosaveLabel, setAutosaveLabel] = useState('Session only · Refreshing clears answers');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [lastResult, setLastResult] = useState<{ scorePct: number; unlockedNext: boolean; message: string } | null>(null);
 
@@ -78,39 +79,39 @@ export const AssessmentEngine: React.FC = () => {
   };
 
   const updateAnswer = (qId: string, val: unknown) => {
-    setAutosaveLabel('Saving...');
+    setAutosaveLabel('Answer held in this session only');
     setAnswers((prev) => ({ ...prev, [qId]: val }));
-    window.setTimeout(() => setAutosaveLabel('Autosaved just now'), 350);
+
   };
 
-  const finalizeSubmit = (overrideScore?: number) => {
+  const finalizeSubmit = () => {
     setGradedExamActive(false);
-    let scorePct = overrideScore ?? 0;
-    if (overrideScore === undefined) {
-      let earned = 0;
-      let possible = 0;
-      activeAssessment.questions.forEach((q) => {
-        possible += q.marks;
-        const a = answers[q.id];
-        if (!a) return;
-        if (q.type === 'mcq' && a === q.correctAnswer) earned += q.marks;
-        else if (q.type === 'multi_select' && Array.isArray(a) && Array.isArray(q.correctAnswer)) {
-          if (a.length === q.correctAnswer.length && a.every((v) => (q.correctAnswer as string[]).includes(v))) earned += q.marks;
-        } else if ((q.type === 'fill_blank' || q.type === 'numerical') && String(a).trim().toLowerCase() === String(q.correctAnswer).toLowerCase()) {
-          earned += q.marks;
-        } else if (q.type === 'matching' && typeof a === 'object' && a !== null) {
-          const map = a as Record<string, string>;
-          const corr = q.correctAnswer as Record<string, string>;
-          const allOk = Object.keys(corr).every((k) => map[k] === corr[k]);
-          if (allOk) earned += q.marks;
-        } else if (q.type === 'short_answer' || q.type === 'long_answer') {
-          if (String(a).trim().length > 15) earned += q.marks;
-        }
-      });
-      scorePct = possible > 0 ? Math.round((earned / possible) * 100) : 0;
+    let earned = 0;
+    let possible = 0;
+    activeAssessment.questions.forEach((q) => {
+      possible += q.marks;
+      const a = answers[q.id];
+      if (a == null || a === '') return;
+      if (q.type === 'mcq' && a === q.correctAnswer) earned += q.marks;
+      else if (q.type === 'multi_select' && Array.isArray(a) && Array.isArray(q.correctAnswer)) {
+        if (new Set(a).size === a.length && a.length === q.correctAnswer.length && a.every((v) => (q.correctAnswer as string[]).includes(v))) earned += q.marks;
+      } else if ((q.type === 'fill_blank' || q.type === 'numerical') && String(a).trim().toLowerCase() === String(q.correctAnswer).toLowerCase()) {
+        earned += q.marks;
+      } else if (q.type === 'matching' && typeof a === 'object' && a !== null) {
+        const map = a as Record<string, string>;
+        const corr = q.correctAnswer as Record<string, string>;
+        const allOk = Object.keys(corr).every((k) => map[k] === corr[k]);
+        if (allOk) earned += q.marks;
+      }
+    });
+    if (role === 'student' && activeAssessment.questions.some(q =>
+        q.type === 'short_answer' || q.type === 'long_answer')) {
+      queueMarking(activeAssessment.id, {answers, objectiveMarks: earned, possible});
+      setPhase('list');
+      return;
     }
-
-    const res = recordAssessmentAttempt(activeAssessment.id, scorePct);
+    const scorePct = rawPercentage(earned, possible) ?? 0;
+    const res = recordAssessmentAttempt(activeAssessment.id, earned, possible);
     setLastResult({ scorePct, ...res });
     setPhase('result');
   };
@@ -161,12 +162,35 @@ export const AssessmentEngine: React.FC = () => {
         />
 
         <InlineAlert tone="info" title="Mandatory Progression Rule (> 70% Strictly)">
-          Scoring <strong>71% or higher</strong> automatically unlocks the next chapter. Scoring <strong>exactly 70% or below</strong> keeps the next chapter locked.
+          Scoring <strong>strictly above 70% on a finalized chapter gate</strong> automatically unlocks the next chapter. Scoring <strong>exactly 70% or below</strong> keeps the next chapter locked.
           Physics Chapter 3 current status:{' '}
           <strong>{phyCh3?.status === 'locked' ? 'LOCKED' : 'UNLOCKED'}</strong>
           {phyCh3?.unlockedViaOverride ? ' (via Faculty Override)' : ''}.
         </InlineAlert>
 
+        {assessments.map(asm => {
+          const paper = pendingMarking[asm.id];
+          if (!paper) return null;
+          const written = asm.questions.filter(q => q.type === 'short_answer' || q.type === 'long_answer');
+          return <Card key={asm.id} className="p-5 space-y-3">
+            <h3 className="font-semibold">{asm.title} · Awaiting teacher marking</h3>
+            <p className="text-sm">Provisional attempt in this session only. No chapter decision yet.</p>
+            {role === 'teacher' && <form className="space-y-4" onSubmit={event => {
+              event.preventDefault();
+              const data = new FormData(event.currentTarget);
+              const marks = written.map(q => Number(data.get(q.id)));
+              if (marks.some((v,i) => !Number.isFinite(v) || v < 0 || v > written[i].marks)) return;
+              recordAssessmentAttempt(asm.id, marks.reduce((sum,v) => sum+v, paper.objectiveMarks), paper.possible);
+            }}>
+              {written.map(q => <label key={q.id} className="block">
+                {q.prompt}
+                <span className="block whitespace-pre-wrap break-words bg-slate-50 p-3 my-2">{String(paper.answers[q.id] || 'No answer')}</span>
+                Marks out of {q.marks} <input className="border rounded p-2 w-24" required type="number" min="0" max={q.marks} step="any" name={q.id}/>
+              </label>)}
+              <Button type="submit">Finalize marks</Button>
+            </form>}
+          </Card>;
+        })}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {assessments.map((asm) => (
             <Card key={asm.id} className="p-5 flex flex-col justify-between gap-4">
@@ -190,16 +214,16 @@ export const AssessmentEngine: React.FC = () => {
                 )}
               </div>
               <div className="flex gap-2">
-                <Button className="flex-1" size="sm" onClick={() => startInstructions(asm)}>
+                <Button className="flex-1" size="sm" disabled={!!pendingMarking[asm.id]} onClick={() => startInstructions(asm)}>
                   {asm.status === 'Completed' ? 'Retry Assessment' : 'Start Assessment'}
                 </Button>
                 {asm.status === 'Completed' && (
                   <Button size="sm" variant="outline" onClick={() => {
                     setActiveAssessment(asm);
                     setLastResult({
-                      scorePct: asm.scorePct ?? 70,
-                      unlockedNext: (asm.scorePct ?? 0) > asm.thresholdPct,
-                      message: (asm.scorePct ?? 0) > asm.thresholdPct ? 'Passed (> 70%). Next chapter unlocked.' : 'Score ≤ 70%. Next chapter remains locked.',
+                      scorePct: asm.scorePct ?? 0,
+                      unlockedNext: passesGate(asm, asm.scorePct ?? 0, asm.status === 'Completed'),
+                      message: asm.type !== 'Chapter Gate' ? 'This assessment does not control progression.' : passesGate(asm, asm.scorePct ?? 0, asm.status === 'Completed') ? 'Passed (> 70%). Next chapter unlocked.' : 'Score ≤ 70%. Next chapter remains locked.',
                     });
                     setPhase('result');
                   }}>
@@ -450,7 +474,7 @@ export const AssessmentEngine: React.FC = () => {
           onClose={() => setConfirmOpen(false)}
           onConfirm={() => finalizeSubmit()}
           title="Submit Examination?"
-          description="Once submitted, your answers will be locked and scored immediately against the > 70% chapter unlock threshold."
+          description="Written answers require teacher marking. Only finalized chapter gate scores above 70% can unlock a chapter."
           confirmLabel="Submit Final Answers"
           variant="primary"
         />
@@ -483,7 +507,7 @@ export const AssessmentEngine: React.FC = () => {
               </div>
               <div>
                 <Badge tone={lastResult.unlockedNext ? 'green' : 'amber'}>
-                  {lastResult.unlockedNext ? 'Next Chapter Automatically Unlocked' : 'Next Chapter Remains Locked'}
+                  {lastResult.unlockedNext ? 'Chapter gate passed' : 'Assessment result'}
                 </Badge>
                 <h2 className="text-2xl font-semibold tabular-nums text-slate-900 mt-1">
                   Original Score: {lastResult.scorePct}%

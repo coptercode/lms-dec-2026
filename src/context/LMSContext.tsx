@@ -1,3 +1,10 @@
+interface PendingPaper {
+  answers: Record<string, unknown>;
+  objectiveMarks: number;
+  possible: number;
+}
+
+import { passesGate, rawPercentage } from '../progression';
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
   AssessmentItem,
@@ -95,7 +102,9 @@ interface LMSContextValue {
   toggleBookmark: (subjectId: string, chapterId: string, topicId: string) => void;
   toggleRevision: (subjectId: string, chapterId: string, topicId: string) => void;
   markTopicComplete: (subjectId: string, chapterId: string, topicId: string, completed: boolean) => void;
-  recordAssessmentAttempt: (assessmentId: string, scorePct: number) => { unlockedNext: boolean; message: string };
+  pendingMarking: Record<string, PendingPaper>;
+  queueMarking: (assessmentId: string, paper: PendingPaper) => void;
+  recordAssessmentAttempt: (assessmentId: string, earned: number, possible: number) => { unlockedNext: boolean; message: string };
   submitOverrideRequest: (payload: Omit<OverrideRequest, 'id' | 'requestedAt' | 'status' | 'auditHistory'>) => void;
   decideOverrideRequest: (
     overrideId: string,
@@ -124,9 +133,18 @@ interface LMSContextValue {
 const LMSContext = createContext<LMSContextValue | null>(null);
 
 export const LMSProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(true);
-  const [role, setRole] = useState<UserRole>('student');
-  const [user, setUser] = useState(ROLES.student.defaultUser);
+  const savedSession = (() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('lms-session') || 'null') as {
+        role?: UserRole;
+      } | null;
+    } catch {
+      return null;
+    }
+  })();
+  const [isAuthenticated, setIsAuthenticated] = useState(Boolean(savedSession));
+  const [role, setRole] = useState<UserRole>(savedSession?.role || 'student');
+  const [user, setUser] = useState(savedSession?.role ? ROLES[savedSession.role].defaultUser : ROLES.student.defaultUser);
 
   const [activeRoute, setActiveRoute] = useState('dashboard');
   const [routeParams, setRouteParams] = useState<{ subjectId?: string; chapterId?: string; topicId?: string; assessmentId?: string }>({
@@ -197,6 +215,7 @@ export const LMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         classLevel: classLevel || def.classLevel,
         academicYear: academicYear || def.academicYear,
       });
+      sessionStorage.setItem('lms-session', JSON.stringify({ role: nextRole }));
       setIsAuthenticated(true);
       setActiveRoute('dashboard');
       pushToast(`Signed in as ${ROLES[nextRole].label}`, 'success', `${board || def.board} · Class ${classLevel || def.classLevel}`);
@@ -205,6 +224,7 @@ export const LMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const signOut = useCallback(() => {
+    sessionStorage.removeItem('lms-session');
     setIsAuthenticated(false);
     setGradedExamActive(false);
     pushToast('Signed out safely', 'info');
@@ -214,6 +234,7 @@ export const LMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     (nextRole: UserRole) => {
       setRole(nextRole);
       setUser(ROLES[nextRole].defaultUser);
+      sessionStorage.setItem('lms-session', JSON.stringify({ role: nextRole }));
       setActiveRoute('dashboard');
       setGradedExamActive(false);
       pushToast(`Switched to ${ROLES[nextRole].label} Portal`, 'info', 'Navigation updated to authorized modules only.');
@@ -303,17 +324,38 @@ export const LMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // MANDATORY RULE: Score strictly > 70% automatically unlocks the next chapter.
   // Score <= 70% (including EXACTLY 70%) keeps the next chapter LOCKED!
+  const [pendingMarking, setPendingMarking] = useState<Record<string, PendingPaper>>({});
+  const queueMarking = (id: string, paper: PendingPaper) => {
+    if (role !== 'student') return;
+    setPendingMarking(prev => ({...prev, [id]: paper}));
+  };
+
   const recordAssessmentAttempt = useCallback(
-    (assessmentId: string, scorePct: number) => {
+    (assessmentId: string, earned: number, possible: number) => {
       const asm = assessments.find((a) => a.id === assessmentId);
       if (!asm) return { unlockedNext: false, message: 'Assessment not found.' };
 
-      const passed = scorePct > asm.thresholdPct; // STRICTLY GREATER THAN 70%
+      const scorePct = rawPercentage(earned, possible);
+      const pending = pendingMarking[assessmentId];
+      if (scorePct === null || (pending ? role !== 'teacher' : role !== 'student')) {
+        return { unlockedNext: false, message: 'No progression decision was made.' };
+      }
+      if (pending) setPendingMarking(prev => {
+        const next = {...prev};
+        delete next[assessmentId];
+        return next;
+      });
+      const passed = passesGate(asm, scorePct, true);
       const nowLabel = new Date().toISOString().slice(0, 16).replace('T', ' ');
 
       setAssessments((prev) =>
         prev.map((a) => (a.id === assessmentId ? { ...a, status: 'Completed', scorePct } : a))
       );
+
+      if (asm.type !== 'Chapter Gate' || !asm.graded || possible !== asm.totalMarks ||
+          asm.board !== user.board || asm.classLevel !== user.classLevel) {
+        return { unlockedNext: false, message: 'Score recorded without a chapter progression decision.' };
+      }
 
       setSubjects((prev) =>
         prev.map((sub) => {
@@ -404,7 +446,7 @@ export const LMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       pushToast(passed ? 'Chapter Unlocked' : 'Next Chapter Locked', passed ? 'success' : 'warning', message);
       return { unlockedNext: passed, message };
     },
-    [assessments, pushToast]
+    [assessments, pushToast, pendingMarking, role, user]
   );
 
   const submitOverrideRequest = useCallback(
@@ -682,7 +724,7 @@ export const LMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleBookmark,
         toggleRevision,
         markTopicComplete,
-        recordAssessmentAttempt,
+        pendingMarking, queueMarking, recordAssessmentAttempt,
         submitOverrideRequest,
         decideOverrideRequest,
         updateAssignmentStatus,
