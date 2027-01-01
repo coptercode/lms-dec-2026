@@ -1,3 +1,4 @@
+import { Badge } from "./Badge";
 import type { Row } from "./api";
 import { Person, looks } from "./People";
 
@@ -11,13 +12,12 @@ export const HeroArt = () => (
 export const Medal = ({ color, size = 90 }: { color: string; size?: number }) => (
   <img src={color === "#f4a62a" ? "/art/gold.png" : "/art/medal.png"} width={size} height={size} alt="" className="mx-auto" />
 );
-const art = ["puzzle", "volcano", "ruler", "trophy"];
 export function Tile({ i, title, note, href }: { i: number; title: string; note: string; href: string }) {
   return (
     <a href={href} className={`t${i % 4} relative block min-h-36 overflow-hidden rounded-2xl p-4 text-white transition hover:-translate-y-1`}>
       <b className="block max-w-[75%] capitalize">{title}</b><span className="text-xs">{note}</span>
-      <span className="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1 text-xs font-bold text-ink">🎮 Open</span>
-      <img src={`/art/${art[i % 4]}.png`} alt="" className="absolute right-1 bottom-1 h-20 w-20 drop-shadow-lg" />
+      <span className="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1 text-xs font-bold text-ink">Open →</span>
+      <Badge name={href.slice(1)} className="absolute right-2 bottom-2 tile-badge"/>
     </a>
   );
 }
