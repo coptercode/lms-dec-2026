@@ -12,8 +12,8 @@ const router = Router();
 router.use(
     authenticate,
     requireTenant,
-    requireRoles("SCHOOL_ADMIN"),
-    requireTenantPermissions("USER_MANAGE")
+    requireRoles("SCHOOL_ADMIN")
+    
 );
 
 router.use((_req,res,next) => {
@@ -21,7 +21,7 @@ router.use((_req,res,next) => {
     next();
 });
 
-router.get("/dashboard",async (req,res) => {
+router.get("/dashboard",requireTenantPermissions("USER_VIEW"),async (req,res) => {
 
     const result = await pool.query(`
         SELECT
@@ -68,7 +68,7 @@ router.get("/dashboard",async (req,res) => {
     });
 });
 
-router.get("/users",async (req,res) => {
+router.get("/users",requireTenantPermissions("USER_VIEW"),async (req,res) => {
 
     const query = z.object({
         search:z.string().trim().max(100).optional(),
@@ -108,7 +108,7 @@ router.get("/users",async (req,res) => {
     });
 });
 
-router.get("/role-summary",async (req,res) => {
+router.get("/role-summary",requireTenantPermissions("USER_VIEW"),async (req,res) => {
 
     const result = await pool.query(`
         SELECT
@@ -130,7 +130,7 @@ router.get("/role-summary",async (req,res) => {
     });
 });
 
-router.patch("/users/:userId/status",async (req,res) => {
+router.patch("/users/:userId/status",requireTenantPermissions("USER_UPDATE"),async (req,res) => {
 
     const userId = z.string().uuid().parse(req.params.userId);
 
@@ -166,7 +166,7 @@ router.patch("/users/:userId/status",async (req,res) => {
     });
 });
 
-router.post("/users",async (req,res) => {
+router.post("/users",requireTenantPermissions("USER_CREATE"),async (req,res) => {
 
     const body = z.object({
         firstName:z.string().trim().min(1).max(100),
@@ -238,7 +238,7 @@ function onboardingResponse(res:any,data:any) {
     });
 }
 
-router.post("/enrolments",async (req,res) => {
+router.post("/enrolments",requireTenantPermissions("STUDENT_MANAGE"),async (req,res) => {
 
     const b = z.object({
         studentId:z.string().uuid(),
@@ -262,7 +262,7 @@ router.post("/enrolments",async (req,res) => {
 });
 
 
-router.post("/parent-links",async (req,res) => {
+router.post("/parent-links",requireTenantPermissions("STUDENT_MANAGE"),async (req,res) => {
 
     const b = z.object({
         parentId:z.string().uuid(),
@@ -290,7 +290,7 @@ router.post("/parent-links",async (req,res) => {
 });
 
 
-router.post("/parent-links/:id/verify",async (req,res) => {
+router.post("/parent-links/:id/verify",requireTenantPermissions("STUDENT_MANAGE"),async (req,res) => {
 
     const id = z.string().uuid().parse(req.params.id);
 
@@ -308,7 +308,7 @@ router.post("/parent-links/:id/verify",async (req,res) => {
 });
 
 
-router.post("/teacher-allocations",async (req,res) => {
+router.post("/teacher-allocations",requireTenantPermissions("TEACHER_MANAGE"),async (req,res) => {
 
     const b = z.object({
         teacherId:z.string().uuid(),
@@ -332,5 +332,6 @@ router.post("/teacher-allocations",async (req,res) => {
 });
 
 export default router;
+
 
 

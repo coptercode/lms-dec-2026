@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   Request,
   Response,
   NextFunction
@@ -26,7 +26,7 @@ export function errorHandler(
   if (error instanceof ZodError) {
     res.status(400).json({
       success: false,
-      message: "Input validation failed",
+      message: "Input validation failed: " + error.issues.map((issue) => issue.path.join(".") + ": " + issue.message).join("; "),
       errors: error.issues.map(issue => ({
         field: issue.path.join("."),
         message: issue.message
