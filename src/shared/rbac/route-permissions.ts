@@ -1,4 +1,4 @@
-export interface RoutePermissionEntry {
+﻿export interface RoutePermissionEntry {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
   allowed: string;
@@ -20,7 +20,6 @@ export const ROUTE_PERMISSION_MANIFEST: ReadonlyArray<RoutePermissionEntry> = [
   // Auth & sessions (public / bearer / own session)
   { method: 'GET', path: '/api/v1/auth/csrf', allowed: 'Public (returns session-bound CSRF token when cookie session present)', provingTest: 'frontend-backend-prereq.test.ts' },
   { method: 'GET', path: '/api/v1/auth/signup-options', allowed: 'Public (available signup options)', provingTest: 'identity.test.ts' },
-  { method: 'POST', path: '/api/v1/auth/register', allowed: 'Public (strict rate limit; self-registration)', provingTest: 'identity.test.ts' },
   { method: 'POST', path: '/api/v1/auth/login', allowed: 'Public (strict rate limit; checks Origin & sets HttpOnly cookies in cookie mode)', provingTest: 'identity-checklist.test.ts: item 7; frontend-backend-prereq.test.ts' },
   { method: 'POST', path: '/api/v1/auth/refresh', allowed: 'Valid rotating refresh token', provingTest: 'identity.test.ts: point 9 atomic rotation' },
   { method: 'POST', path: '/api/v1/auth/accept-invite', allowed: 'One-time invite token', provingTest: 'identity.test.ts: point 9 invite token' },
