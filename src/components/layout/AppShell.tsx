@@ -54,7 +54,6 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   subjects: <BookOpen className="h-4 w-4" />,
   ai_tutor: <Sparkles className="h-4 w-4" />,
   assessments: <FileCheck2 className="h-4 w-4" />,
-  quiz_games: <Gamepad2 className="h-4 w-4" />,
   assignments: <ClipboardList className="h-4 w-4" />,
   live_class: <Video className="h-4 w-4" />,
   timetable: <Calendar className="h-4 w-4" />,
@@ -98,6 +97,7 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   doubts: <MessageSquare className="h-4 w-4" />,
   announcements: <Bell className="h-4 w-4" />,
   knowledge_base: <HelpCircle className="h-4 w-4" />,
+  quiz_games: <Gamepad2 className="h-4 w-4" />,
 };
 
 export function getNavForRole(role: UserRole, unreadCount: number, pendingOverrides: number): NavItem[] {
@@ -203,479 +203,59 @@ export function getNavForRole(role: UserRole, unreadCount: number, pendingOverri
       { id: 'tickets', label: 'Assigned Tickets', icon: 'tickets', group: 'Helpdesk' },
       { id: 'support_access', label: 'Authorized Access', icon: 'support_access', group: 'Helpdesk' },
       { id: 'knowledge_base', label: 'Knowledge Base', icon: 'knowledge_base', group: 'Helpdesk' },
-      { id: 'resolution_history', label: 'Resolution History', icon: 'resolution_history', group: 'Helpdesk' },
       { id: 'notifications', label: 'Notifications', icon: 'notifications', group: 'Account', badge: unreadCount || undefined },
       { id: 'settings', label: 'Account & Settings', icon: 'settings', group: 'Account' },
     ],
   };
-  return navs[role];
+
+  return navs[role] || [];
 }
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const {
-    role,
-    user,
-    activeRoute,
-    navigate,
-    switchRole,
-    signOut,
-    language,
-    setLanguage,
-    lowBandwidth,
-    setLowBandwidth,
-    offlineMode,
-    setOfflineMode,
-    globalSearch,
-    setGlobalSearch,
-    notifications,
-    overrides,
-    gradedExamActive,
-    toasts,
-    dismissToast,
-  } = useLMS();
-
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const { role, user, activeRoute, navigate, switchRole, signOut, language, setLanguage, lowBandwidth, setLowBandwidth, offlineMode, setOfflineMode, globalSearch, setGlobalSearch, notifications, overrides, gradedExamActive, toasts, dismissToast } = useLMS();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-
-  const toggleGroup = (grp: string) =>
-    setExpandedGroups((prev) => ({ ...prev, [grp]: prev[grp] === false }));
-
-  const unreadCount = notifications.filter((n) => !n.read).length;
-  const pendingOverrides = overrides.filter((o) => o.status === 'pending').length;
+  const unreadCount = notifications.filter((item) => !item.read).length;
+  const pendingOverrides = overrides.filter((item) => item.status === 'pending').length;
   const navItems = getNavForRole(role, unreadCount, pendingOverrides);
+  const groups = Array.from(new Set(navItems.map((item) => item.group || 'General')));
+  const activeLabel = activeRoute === 'topic_learn' ? 'Topic Learning' : navItems.find((item) => item.id === activeRoute)?.label || activeRoute.replace('_', ' ');
 
-  const groups = Array.from(new Set(navItems.map((i) => i.group || 'General')));
-  const activeNavLabel =
-    activeRoute === 'topic_learn'
-      ? 'Topic Learning'
-      : navItems.find((n) => n.id === activeRoute)?.label || activeRoute.replace('_', ' ');
-
-  const renderSidebarContent = (onItemClick?: () => void, collapsed = false) => (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-white text-[#14213D] border-r border-[#EAE3E3]">
-      {/* Brand */}
-      <div className="h-14 px-3.5 flex items-center justify-between border-b border-[#EAE3E3] shrink-0">
-        <button
-          onClick={() => {
-            navigate('dashboard');
-            onItemClick?.();
-          }}
-          className={`flex items-center gap-2.5 text-left ${collapsed ? 'mx-auto' : ''}`}
-          title="LMS"
-        >
-          <div className="h-8 w-8 rounded-xl bg-[#14213D] flex items-center justify-center shrink-0">
-            <GraduationCap className="h-4.5 w-4.5 text-[var(--lms-accent)]" />
-          </div>
-          {!collapsed && (
-            <div className="leading-tight">
-              <p className="text-sm font-bold tracking-tight text-[#14213D]">LMS</p>
-              <p className="text-[10px] text-[#64748B]">{ROLES[role].shortLabel} Portal</p>
-            </div>
-          )}
+  const sidebar = (mobile = false) => (
+    <div className="flex h-full w-full flex-col overflow-hidden border-r border-[var(--lms-border)] bg-[var(--lms-primary)] text-white">
+      <div className="flex h-16 shrink-0 items-center justify-between px-4">
+        <button onClick={() => { navigate('dashboard'); setMobileOpen(false); }} className="flex items-center gap-3" title="LMS Dashboard">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--lms-accent)] text-white shadow-lg"><GraduationCap className="h-5 w-5" /></span>
+          {(!collapsed || mobile) && <span className="text-left"><strong className="block text-sm">Academic LMS</strong><small className="text-white/60">{ROLES[role].shortLabel} portal</small></span>}
         </button>
-        {onItemClick && (
-          <button onClick={onItemClick} className="p-1 rounded-lg hover:bg-[#F4EDED] lg:hidden" aria-label="Close navigation">
-            <X className="h-4 w-4 text-[#14213D]" />
-          </button>
-        )}
+        {mobile && <button onClick={() => setMobileOpen(false)} className="rounded-lg p-2 hover:bg-white/10" aria-label="Close navigation"><X className="h-5 w-5" /></button>}
       </div>
-
-      {/* Compact User Profile Context */}
-      {!collapsed && (
-        <div className="px-3 py-2.5 border-b border-[#EAE3E3] bg-[#FAF7F7] shrink-0">
-          <div className="flex items-center gap-2.5">
-            <span className="h-8 w-8 rounded-full bg-[#14213D] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-              {user.avatarInitials}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-[#14213D] truncate">{user.name}</p>
-              <p className="text-[10px] text-[#64748B] truncate">{user.school}</p>
-            </div>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-1">
-            <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[#FFF0E5] text-[#C2410C]">
-              {BOARDS[user.board].shortName}
-            </span>
-            {(role === 'student' || role === 'teacher' || role === 'parent') && (
-              <span className="px-2 py-0.5 text-[10px] font-medium rounded-full bg-[#E9EFFF] text-[#1D4ED8]">
-                Class {user.classLevel}
-              </span>
-            )}
-            <span className="px-2 py-0.5 text-[10px] font-medium rounded-full bg-[#F4EDED] text-[#64748B]">
-              {user.academicYear}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* Nav links */}
-      <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2.5 py-3 space-y-2.5" aria-label="Role Navigation">
-        {groups.map((grp) => {
-          const isExpanded = collapsed || expandedGroups[grp] !== false;
-          const groupItems = navItems.filter((i) => (i.group || 'General') === grp);
-          return (
-            <div key={grp}>
-              {!collapsed && (
-                <button
-                  type="button"
-                  onClick={() => toggleGroup(grp)}
-                  className="w-full px-2 mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#64748B] hover:text-[#14213D] transition-colors"
-                >
-                  <span>{grp}</span>
-                  {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-                </button>
-              )}
-              {isExpanded && (
-                <div className="space-y-0.5">
-                  {groupItems.map((item) => {
-                    const isActive =
-                      activeRoute === item.id ||
-                      (item.id === 'subjects' && activeRoute === 'topic_learn');
-                    return (
-                      <button
-                        key={item.id}
-                        onClick={() => {
-                          navigate(item.id);
-                          onItemClick?.();
-                        }}
-                        title={collapsed ? (language === 'ta' && item.labelTa ? item.labelTa : item.label) : undefined}
-                        className={`relative w-full flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-2.5'} gap-2 py-2 rounded-xl text-[13px] font-medium transition-colors text-left ${
-                          isActive
-                            ? 'bg-[#14213D] text-white shadow-xs'
-                            : 'text-[#14213D]/80 hover:bg-[#F4EDED] hover:text-[#14213D]'
-                        }`}
-                        aria-current={isActive ? 'page' : undefined}
-                      >
-                        <span className="flex items-center gap-2.5 min-w-0">
-                          <span className={isActive ? 'text-white' : 'text-[#64748B]'}>
-                            {ICON_MAP[item.icon] || <LayoutDashboard className="h-4 w-4" />}
-                          </span>
-                          {!collapsed && (
-                            <span className="truncate">
-                              {language === 'ta' && item.labelTa ? item.labelTa : item.label}
-                            </span>
-                          )}
-                        </span>
-                        {!collapsed && item.badge !== undefined && (
-                          <span className={`px-1.5 py-0.5 text-[10px] font-bold rounded-full tabular-nums ${
-                            isActive ? 'bg-[var(--lms-accent)] text-[#14213D]' : 'bg-[#FFF0E5] text-[#C2410C]'
-                          }`}>
-                            {item.badge}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
+      {(!collapsed || mobile) && <div className="mx-3 mb-3 rounded-xl border border-white/10 bg-white/5 p-3"><div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--lms-accent)] text-xs font-bold">{user.avatarInitials}</span><div className="min-w-0"><p className="truncate text-xs font-semibold">{user.name}</p><p className="truncate text-[10px] text-white/60">{user.school}</p></div></div></div>}
+      <nav className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-3" aria-label="Role Navigation">
+        {groups.map((group) => <div key={group}>{(!collapsed || mobile) && <p className="mb-1 px-2 text-[9px] font-bold uppercase tracking-[0.16em] text-white/45">{group}</p>}<div className="space-y-1">{navItems.filter((item) => (item.group || 'General') === group).map((item) => { const active = activeRoute === item.id || (item.id === 'subjects' && activeRoute === 'topic_learn'); return <button key={item.id} onClick={() => { navigate(item.id); setMobileOpen(false); }} title={collapsed ? item.label : undefined} className={`flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-xs font-medium transition-all ${collapsed && !mobile ? 'justify-center' : 'justify-between'} ${active ? 'bg-white text-[var(--lms-primary)] shadow-md' : 'text-white/75 hover:bg-white/10 hover:text-white'}`} aria-current={active ? 'page' : undefined}><span className="flex min-w-0 items-center gap-3"><span className={active ? 'text-[var(--lms-accent)]' : 'text-white/65'}>{ICON_MAP[item.icon] || <LayoutDashboard className="h-4 w-4" />}</span>{(!collapsed || mobile) && <span className="truncate">{language === 'ta' && item.labelTa ? item.labelTa : item.label}</span>}</span>{(!collapsed || mobile) && item.badge !== undefined && <span className="rounded-full bg-[var(--lms-accent)] px-1.5 py-0.5 text-[9px] font-bold text-white">{item.badge}</span>}</button>; })}</div></div>)}
       </nav>
-
-      {/* Bottom collapse & sign out */}
-      <div className="p-2.5 border-t border-[#EAE3E3] shrink-0 space-y-1 bg-white">
-        {!onItemClick && (
-          <button
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className={`hidden lg:flex w-full items-center ${collapsed ? 'justify-center' : 'gap-2.5 px-2.5'} py-2 rounded-xl text-xs font-medium text-[#14213D]/75 hover:text-[#14213D] hover:bg-[#F4EDED] transition-colors`}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-            {!collapsed && <span>Collapse Sidebar</span>}
-          </button>
-        )}
-        <button
-          onClick={signOut}
-          title={collapsed ? t('signOut', language) : undefined}
-          className={`w-full flex items-center ${collapsed ? 'justify-center' : 'gap-2.5 px-2.5'} py-2 rounded-xl text-xs font-medium text-[#DC2626] hover:bg-[#FFF0E5] transition-colors`}
-        >
-          <LogOut className="h-4 w-4" />
-          {!collapsed && <span>{t('signOut', language)}</span>}
-        </button>
-      </div>
+      <div className="shrink-0 space-y-1 border-t border-white/10 p-3"><button onClick={() => setCollapsed(!collapsed)} className="hidden min-h-10 w-full items-center justify-center rounded-xl text-xs text-white/70 hover:bg-white/10 lg:flex" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>{collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <><PanelLeftClose className="mr-2 h-4 w-4" />Collapse sidebar</>}</button><button onClick={signOut} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl text-xs font-medium text-red-200 hover:bg-red-400/10"><LogOut className="h-4 w-4" />{(!collapsed || mobile) && 'Sign out'}</button></div>
     </div>
   );
 
   return (
-    <div className="min-h-screen flex bg-[var(--lms-secondary)]">
-      {/* Desktop Collapsible Sidebar */}
-      <aside
-        className={`hidden lg:flex lg:flex-col fixed inset-y-0 left-0 z-30 bg-white transition-all duration-200 ${
-          sidebarCollapsed ? 'w-[72px]' : 'w-64'
-        }`}
-      >
-        {renderSidebarContent(undefined, sidebarCollapsed)}
-      </aside>
-
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-72 max-w-[85vw] h-full shadow-xl">
-            {renderSidebarContent(() => setMobileMenuOpen(false))}
-          </div>
-          <div className="flex-1 bg-slate-900/40" onClick={() => setMobileMenuOpen(false)} />
-        </div>
-      )}
-
-      {/* Main Column */}
-      <div
-        className={`flex-1 flex flex-col min-w-0 min-h-screen transition-all duration-200 ${
-          sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-64'
-        }`}
-      >
+    <div className="flex min-h-screen bg-[var(--lms-bg)]">
+      <aside aria-label="Portal" className={`fixed inset-y-0 left-0 z-40 hidden transition-all duration-300 lg:flex ${collapsed ? 'w-[72px]' : 'w-64'}`}>{sidebar(false)}</aside>
+      {mobileOpen && <dialog open aria-label="Navigation" onCancel={() => setMobileOpen(false)} className="fixed inset-y-0 left-0 z-50 m-0 h-dvh w-72 max-w-[85vw] p-0 backdrop:bg-slate-950/50">{sidebar(true)}</dialog>}
+      <div className={`flex min-h-screen min-w-0 flex-1 flex-col transition-all duration-300 ${collapsed ? 'lg:pl-[72px]' : 'lg:pl-64'}`}>
         {offlineMode && <OfflineBanner onRetry={() => setOfflineMode(false)} />}
-        {gradedExamActive && (
-          <div className="bg-rose-700 text-white px-4 py-1.5 text-xs font-medium flex items-center justify-between gap-2">
-            <span>Graded Assessment Active — Prohibited AI Tutor assistance is restricted during this examination.</span>
-            <Badge tone="red" className="bg-rose-800 text-white border-rose-600">Exam Lock</Badge>
-          </div>
-        )}
-
-        {/* Topbar (Clean White) */}
-        <header className="sticky top-0 z-30 h-14 bg-white border-b border-[#EAE3E3] text-[#14213D] px-3 sm:px-5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <button
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-[#14213D] hover:bg-[#F4EDED]"
-              aria-label="Open navigation menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <button
-              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              className="hidden lg:inline-flex p-1.5 rounded-lg text-[#64748B] hover:text-[#14213D] hover:bg-[#F4EDED] transition-colors"
-              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            >
-              {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-            </button>
-            <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#64748B] min-w-0">
-              <button onClick={() => navigate('dashboard')} className="hover:text-[#14213D] truncate">
-                {ROLES[role].shortLabel}
-              </button>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#FF6B5B]" />
-              <span className="font-semibold text-[#14213D] truncate">{activeNavLabel}</span>
-            </div>
-            <span className="sm:hidden text-sm font-semibold text-[#14213D] truncate">
-              {activeNavLabel}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Search */}
-            <div className="hidden md:flex relative w-56 xl:w-72">
-              <Search className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="search"
-                value={globalSearch}
-                onChange={(e) => setGlobalSearch(e.target.value)}
-                placeholder={t('searchPlaceholder', language)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F7F3F3] border border-[#EAE3E3] text-[#14213D] placeholder:text-[#64748B] rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--lms-accent)]/40 focus:border-[var(--lms-accent)]"
-              />
-            </div>
-
-            {/* Language toggle EN / தமிழ் */}
-            <button
-              onClick={() => setLanguage(language === 'en' ? 'ta' : 'en')}
-              className="px-2.5 py-1.5 text-xs font-medium rounded-xl border border-[#EAE3E3] bg-white hover:bg-[#F4EDED] text-[#14213D]"
-              title="Toggle English / Tamil"
-              aria-label="Switch language"
-            >
-              {language === 'en' ? 'தமிழ்' : 'EN'}
-            </button>
-
-            {/* Low-bandwidth toggle */}
-            <button
-              onClick={() => setLowBandwidth(!lowBandwidth)}
-              className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-xl border transition-colors ${
-                lowBandwidth
-                  ? 'bg-[#FFF0E5] border-[var(--lms-accent)] text-[#C2410C] font-semibold'
-                  : 'bg-white border-[#EAE3E3] text-[#64748B] hover:bg-[#F4EDED] hover:text-[#14213D]'
-              }`}
-              title="Toggle low-bandwidth learning mode"
-            >
-              {lowBandwidth ? <WifiOff className="h-3.5 w-3.5" /> : <Wifi className="h-3.5 w-3.5" />}
-              <span className="hidden xl:inline">{lowBandwidth ? 'Lite On' : 'Lite'}</span>
-            </button>
-
-            {/* Quick Role Switcher */}
-            <div className="relative">
-              <button
-                onClick={() => {
-                  setRoleMenuOpen(!roleMenuOpen);
-                  setProfileOpen(false);
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-xl border border-[#14213D] bg-[#14213D] text-white hover:bg-[#1f3159]"
-                title="Switch Portal Role"
-              >
-                <span className="hidden sm:inline">{ROLES[role].shortLabel}</span>
-                <span className="sm:hidden">Role</span>
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-              {roleMenuOpen && (
-                <>
-                  <div className="fixed inset-0 z-10" onClick={() => setRoleMenuOpen(false)} />
-                  <div className="absolute right-0 mt-1.5 w-56 bg-white border border-[var(--lms-border)] rounded-xl shadow-lg z-20 py-1.5 text-[#14213D]">
-                    <p className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-                      Switch Role Portal
-                    </p>
-                    {ROLE_ORDER.map((rId) => (
-                      <button
-                        key={rId}
-                        onClick={() => {
-                          switchRole(rId);
-                          setRoleMenuOpen(false);
-                        }}
-                        className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-[var(--lms-secondary)] ${
-                          role === rId ? 'text-[var(--lms-primary)] font-semibold bg-[var(--lms-secondary)]' : 'text-[#64748B]'
-                        }`}
-                      >
-                        <span>{ROLES[rId].label}</span>
-                        {role === rId && <span className="h-2 w-2 rounded-full bg-[var(--lms-accent)]" />}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Notifications Bell */}
-            <button
-              onClick={() => navigate('notifications')}
-              className="relative p-2 rounded-xl text-[#14213D] hover:bg-[#F4EDED]"
-              aria-label={`Notifications (${unreadCount} unread)`}
-            >
-              <Bell className="h-4 w-4" />
-              {unreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--lms-accent)] ring-2 ring-white" />
-              )}
-            </button>
-
-            {/* Settings */}
-            <button
-              onClick={() => navigate('settings')}
-              className="hidden sm:inline-flex p-2 rounded-xl text-[#14213D] hover:bg-[#F4EDED]"
-              aria-label="Settings"
-              title="Settings"
-            >
-              <Settings className="h-4 w-4" />
-            </button>
-
-            {/* Profile menu */}
-            <div className="relative">
-              <button
-                onClick={() => {
-                  setProfileOpen(!profileOpen);
-                  setRoleMenuOpen(false);
-                }}
-                className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-xl hover:bg-[#F4EDED]"
-              >
-                <span className="h-7 w-7 rounded-full bg-[#14213D] text-white text-[11px] font-bold flex items-center justify-center">
-                  {user.avatarInitials}
-                </span>
-                <span className="hidden xl:block text-left leading-tight">
-                  <span className="block text-xs font-semibold text-[#14213D]">
-                    {user.name.replace(/^(Dr\.|Prof\.|Mr\.|Mrs\.|Ms\.)\s+/i, '').split(' ')[0]}
-                  </span>
-                </span>
-              </button>
-              {profileOpen && (
-                <>
-                  <div className="fixed inset-0 z-10" onClick={() => setProfileOpen(false)} />
-                  <div className="absolute right-0 mt-1.5 w-60 bg-white border border-[var(--lms-border)] rounded-xl shadow-lg z-20 p-2 text-[#14213D]">
-                    <div className="px-2 py-2 border-b border-[var(--lms-border)] mb-1">
-                      <p className="text-xs font-semibold text-[#14213D]">{user.name}</p>
-                      <p className="text-[11px] text-[#64748B] truncate">{user.email}</p>
-                      <p className="text-[10px] text-[#DC2626] font-medium mt-0.5">{user.title}</p>
-                    </div>
-                    <button
-                      onClick={() => { navigate('settings'); setProfileOpen(false); }}
-                      className="w-full px-2 py-1.5 text-xs text-left rounded-lg hover:bg-[var(--lms-secondary)] text-[#14213D]"
-                    >
-                      Account &amp; Security Settings
-                    </button>
-                    <button
-                      onClick={() => { setOfflineMode(!offlineMode); setProfileOpen(false); }}
-                      className="w-full px-2 py-1.5 text-xs text-left rounded-lg hover:bg-[var(--lms-secondary)] text-[#14213D]"
-                    >
-                      {offlineMode ? 'Go Online' : 'Offline Mode'}
-                    </button>
-                    <button
-                      onClick={() => { signOut(); setProfileOpen(false); }}
-                      className="w-full px-2 py-1.5 text-xs text-left rounded-lg hover:bg-[#DC2626]/10 text-[#DC2626] font-medium mt-1 border-t border-[var(--lms-border)] pt-2"
-                    >
-                      Sign Out
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
+        {gradedExamActive && <div className="flex items-center justify-between gap-2 bg-rose-700 px-4 py-2 text-xs font-medium text-white"><span>Graded assessment active — restricted mode enabled</span><Badge tone="red" className="border-rose-500 bg-rose-800 text-white">Exam lock</Badge></div>}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--lms-border)] bg-white/95 px-3 backdrop-blur sm:px-5">
+          <div className="flex min-w-0 items-center gap-2"><button onClick={() => setMobileOpen(true)} className="rounded-xl p-2 hover:bg-[var(--lms-secondary)] lg:hidden" aria-label="Open navigation"><Menu className="h-5 w-5" /></button><div className="hidden min-w-0 items-center gap-2 text-xs text-[var(--lms-muted)] sm:flex"><span>{ROLES[role].shortLabel}</span><ChevronRight className="h-3 w-3" /><strong className="truncate text-[var(--lms-primary)]">{activeLabel}</strong></div><span className="truncate text-sm font-semibold text-[var(--lms-primary)] sm:hidden">{activeLabel}</span></div>
+          <div className="flex items-center gap-1.5"><div className="relative hidden md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--lms-muted)]" /><input value={globalSearch} onChange={(event) => setGlobalSearch(event.target.value)} placeholder="Search learning resources" className="w-56 rounded-xl border border-[var(--lms-border)] bg-[var(--lms-bg)] py-2 pl-9 pr-3 text-xs outline-none focus:border-[var(--lms-accent)] xl:w-72" /></div><button onClick={() => setLanguage(language === 'en' ? 'ta' : 'en')} className="rounded-xl border border-[var(--lms-border)] px-3 py-2 text-xs font-semibold hover:bg-[var(--lms-secondary)]" aria-label="Switch language">{language === 'en' ? 'தமிழ்' : 'EN'}</button><button onClick={() => setLowBandwidth(!lowBandwidth)} className={`hidden items-center gap-2 rounded-xl border px-3 py-2 text-xs sm:flex ${lowBandwidth ? 'border-[var(--lms-accent)] bg-violet-50 text-violet-700' : 'border-[var(--lms-border)]'}`} title="Toggle low-bandwidth mode">{lowBandwidth ? <WifiOff className="h-4 w-4" /> : <Wifi className="h-4 w-4" />}<span className="hidden xl:inline">Lite</span></button>
+            <div className="relative"><button onClick={() => setRoleMenuOpen(!roleMenuOpen)} className="flex items-center gap-2 rounded-xl border border-[var(--lms-border)] px-2 py-1.5 text-xs font-semibold hover:bg-[var(--lms-secondary)]"><ShieldCheck className="h-4 w-4 text-[var(--lms-accent)]" /><span className="hidden lg:inline">{ROLES[role].shortLabel}</span><ChevronDown className="h-3 w-3" /></button>{roleMenuOpen && <div className="absolute right-0 top-12 w-56 rounded-xl border border-[var(--lms-border)] bg-white p-2 shadow-xl"><p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--lms-muted)]">Switch portal</p>{ROLE_ORDER.map((item) => <button key={item} onClick={() => { switchRole(item); setRoleMenuOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-2 py-2 text-xs ${item === role ? 'bg-[var(--lms-secondary)] font-semibold' : 'hover:bg-[var(--lms-bg)]'}`}><span>{ROLES[item].label}</span>{item === role && <CheckSquare className="h-3.5 w-3.5 text-[var(--lms-accent)]" />}</button>)}</div>}</div>
+            <div className="relative"><button onClick={() => setProfileOpen(!profileOpen)} className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--lms-primary)] text-xs font-bold text-white" aria-label="Open profile menu">{user.avatarInitials}</button>{profileOpen && <div className="absolute right-0 top-12 w-64 rounded-xl border border-[var(--lms-border)] bg-white p-3 shadow-xl"><p className="text-sm font-bold text-[var(--lms-primary)]">{user.name}</p><p className="mt-0.5 text-xs text-[var(--lms-muted)]">{user.email}</p><button onClick={() => { navigate('settings'); setProfileOpen(false); }} className="mt-3 w-full rounded-lg border border-[var(--lms-border)] px-3 py-2 text-xs font-semibold hover:bg-[var(--lms-bg)]">Manage profile</button></div>}</div>
           </div>
         </header>
-
-        {/* Main Content */}
-        <main className="flex-1 p-4 sm:p-6 pb-20 lg:pb-8 max-w-[1440px] w-full mx-auto">
-          {children}
-        </main>
-
-        {/* Institutional Footer */}
-        <footer className="hidden lg:flex items-center justify-between px-6 py-3 bg-white border-t border-[#EAE3E3] text-[11px] text-[#64748B]">
-          <span>LMS · Tamil Nadu State Board, CBSE, ICSE &amp; ISC (Classes 9–12)</span>
-          <span>Academic Year {user.academicYear} · {ROLES[role].label}</span>
-        </footer>
-
-        {/* Mobile Bottom Quick Nav for Student */}
-        {role === 'student' && (
-          <nav
-            className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 flex items-center justify-around px-1 py-1.5"
-            aria-label="Mobile Quick Navigation"
-          >
-            {[
-              { id: 'dashboard', label: 'Home', icon: <LayoutDashboard className="h-4 w-4" /> },
-              { id: 'subjects', label: 'Subjects', icon: <BookOpen className="h-4 w-4" /> },
-              { id: 'ai_tutor', label: 'AI Tutor', icon: <Sparkles className="h-4 w-4" /> },
-              { id: 'assessments', label: 'Exams', icon: <FileCheck2 className="h-4 w-4" /> },
-              { id: 'live_class', label: 'Live', icon: <Video className="h-4 w-4" /> },
-            ].map((item) => (
-              <button
-                key={item.id}
-                onClick={() => navigate(item.id)}
-                className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-medium ${
-                  activeRoute === item.id ? 'text-blue-700 bg-blue-50' : 'text-slate-600'
-                }`}
-              >
-                {item.icon}
-                {item.label}
-              </button>
-            ))}
-          </nav>
-        )}
-      </div>
-
-      {/* Toast stack */}
-      <div className="fixed bottom-16 lg:bottom-5 right-4 z-50 flex flex-col gap-2 w-80 max-w-[90vw]" aria-live="polite">
-        {toasts.map((toast) => {
-          const colors = {
-            success: 'bg-emerald-900 text-white border-emerald-700',
-            info: 'bg-slate-900 text-white border-slate-700',
-            warning: 'bg-amber-900 text-white border-amber-700',
-            error: 'bg-rose-900 text-white border-rose-700',
-          };
-          return (
-            <div key={toast.id} className={`p-3 rounded-xl border shadow-lg text-xs flex items-start justify-between gap-2 ${colors[toast.type]}`}>
-              <div>
-                <p className="font-semibold">{toast.title}</p>
-                {toast.description && <p className="text-white/80 mt-0.5">{toast.description}</p>}
-              </div>
-              <button onClick={() => dismissToast(toast.id)} className="text-white/70 hover:text-white" aria-label="Dismiss notification">
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          );
-        })}
+        <main className="portal-view min-w-0 flex-1 p-3 sm:p-5 lg:p-6">{children}</main>
+        <div className="fixed bottom-4 right-4 z-[70] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">{toasts.map((toast) => <div key={toast.id} className="rounded-xl border border-[var(--lms-border)] bg-white p-3 shadow-xl"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold text-[var(--lms-primary)]">{toast.title}</p>{toast.description && <p className="mt-1 text-[11px] text-[var(--lms-muted)]">{toast.description}</p>}</div><button onClick={() => dismissToast(toast.id)} className="rounded p-1 hover:bg-[var(--lms-bg)]" aria-label="Dismiss notification"><X className="h-3.5 w-3.5" /></button></div></div>)}</div>
       </div>
     </div>
   );

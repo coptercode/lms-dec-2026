@@ -5,67 +5,54 @@ import { AuthScreens } from './components/auth/AuthScreens';
 import { AppShell } from './components/layout/AppShell';
 import { ForbiddenState } from './components/ui/Primitives';
 
-// Student
-import { StudentDashboard } from './components/student/StudentDashboard';
-import { SubjectsChapters } from './components/student/SubjectsChapters';
-import { TopicLearningPage } from './components/student/TopicLearningPage';
-import { AITutorPage } from './components/student/AITutorPage';
-import { AssessmentEngine } from './components/student/AssessmentEngine';
-import { QuizGamesPage } from './components/quizGames/QuizGamesPage';
-import { AssignmentsPage } from './components/student/AssignmentsPage';
-import {
-  AttendancePage,
-  FlashcardsPage,
-  MistakeNotebookPage,
-  RevisionSchedulePage,
-  StudyPlannerPage,
-  TimetablePage,
-} from './components/student/StudentExtras';
-
 // Teacher
-import {
-  RemediationPage,
-  TeacherClassesPage,
-  TeacherCurriculumPage,
-  TeacherDashboard,
-  TeacherQuestionBankPage,
-} from './components/teacher/TeacherDashboard';
-import { FacultyOverridePage } from './components/teacher/FacultyOverridePage';
-import { AIVideoStudio } from './components/teacher/AIVideoStudio';
-
-// Specialized Portals
-import { ParentDashboard, TeacherContactPage } from './components/portals/ParentPortal';
-import {
-  AuditLogsPage,
-  CoordinatorDashboard,
-  TeacherAllocationPage,
-} from './components/portals/CoordinatorPortal';
-import {
-  BoardsConfigPage,
-  CampusManagementPage,
-  PoliciesPage,
-  SchoolAdminDashboard,
-  UsersManagementPage,
-} from './components/portals/SchoolAdminPortal';
-import { ReviewerDashboard } from './components/portals/ReviewerPortal';
-import { SuperAdminDashboard, SupportPortal } from './components/portals/SuperAdminSupport';
 
 // Shared Modules
-import { LiveClassPage } from './components/shared/LiveClassPage';
-import { MediaLibraryPage } from './components/shared/MediaLibraryPage';
-import { AnalyticsPage } from './components/shared/AnalyticsPage';
-import {
-  BillingPage,
-  NotificationsPage,
-  SettingsPage,
-} from './components/shared/BillingNotificationsSettings';
-import {
-  AchievementsCertificatesPage,
-  AnnouncementsPage,
-  KnowledgeBasePage,
-  PracticeQuestionsPage,
-  TeacherDoubtsPage,
-} from './components/shared/PortalPages';
+
+const StudentDashboard = React.lazy(() => import('./components/student/StudentDashboard').then((m) => ({ default: m.StudentDashboard })));
+const SubjectsChapters = React.lazy(() => import('./components/student/SubjectsChapters').then((m) => ({ default: m.SubjectsChapters })));
+const TopicLearningPage = React.lazy(() => import('./components/student/TopicLearningPage').then((m) => ({ default: m.TopicLearningPage })));
+const AITutorPage = React.lazy(() => import('./components/student/AITutorPage').then((m) => ({ default: m.AITutorPage })));
+const AssessmentEngine = React.lazy(() => import('./components/student/AssessmentEngine').then((m) => ({ default: m.AssessmentEngine })));
+const AssignmentsPage = React.lazy(() => import('./components/student/AssignmentsPage').then((m) => ({ default: m.AssignmentsPage })));
+const AttendancePage = React.lazy(() => import('./components/student/StudentExtras').then((m) => ({ default: m.AttendancePage })));
+const FlashcardsPage = React.lazy(() => import('./components/student/StudentExtras').then((m) => ({ default: m.FlashcardsPage })));
+const MistakeNotebookPage = React.lazy(() => import('./components/student/StudentExtras').then((m) => ({ default: m.MistakeNotebookPage })));
+const RevisionSchedulePage = React.lazy(() => import('./components/student/StudentExtras').then((m) => ({ default: m.RevisionSchedulePage })));
+const StudyPlannerPage = React.lazy(() => import('./components/student/StudentExtras').then((m) => ({ default: m.StudyPlannerPage })));
+const TimetablePage = React.lazy(() => import('./components/student/StudentExtras').then((m) => ({ default: m.TimetablePage })));
+const RemediationPage = React.lazy(() => import('./components/teacher/TeacherDashboard').then((m) => ({ default: m.RemediationPage })));
+const TeacherClassesPage = React.lazy(() => import('./components/teacher/TeacherDashboard').then((m) => ({ default: m.TeacherClassesPage })));
+const TeacherCurriculumPage = React.lazy(() => import('./components/teacher/TeacherDashboard').then((m) => ({ default: m.TeacherCurriculumPage })));
+const TeacherDashboard = React.lazy(() => import('./components/teacher/TeacherDashboard').then((m) => ({ default: m.TeacherDashboard })));
+const TeacherQuestionBankPage = React.lazy(() => import('./components/teacher/TeacherDashboard').then((m) => ({ default: m.TeacherQuestionBankPage })));
+const FacultyOverridePage = React.lazy(() => import('./components/teacher/FacultyOverridePage').then((m) => ({ default: m.FacultyOverridePage })));
+const AIVideoStudio = React.lazy(() => import('./components/teacher/AIVideoStudio').then((m) => ({ default: m.AIVideoStudio })));
+const ParentDashboard = React.lazy(() => import('./components/portals/ParentPortal').then((m) => ({ default: m.ParentDashboard })));
+const TeacherContactPage = React.lazy(() => import('./components/portals/ParentPortal').then((m) => ({ default: m.TeacherContactPage })));
+const AuditLogsPage = React.lazy(() => import('./components/portals/CoordinatorPortal').then((m) => ({ default: m.AuditLogsPage })));
+const CoordinatorDashboard = React.lazy(() => import('./components/portals/CoordinatorPortal').then((m) => ({ default: m.CoordinatorDashboard })));
+const TeacherAllocationPage = React.lazy(() => import('./components/portals/CoordinatorPortal').then((m) => ({ default: m.TeacherAllocationPage })));
+const BoardsConfigPage = React.lazy(() => import('./components/portals/SchoolAdminPortal').then((m) => ({ default: m.BoardsConfigPage })));
+const CampusManagementPage = React.lazy(() => import('./components/portals/SchoolAdminPortal').then((m) => ({ default: m.CampusManagementPage })));
+const PoliciesPage = React.lazy(() => import('./components/portals/SchoolAdminPortal').then((m) => ({ default: m.PoliciesPage })));
+const SchoolAdminDashboard = React.lazy(() => import('./components/portals/SchoolAdminPortal').then((m) => ({ default: m.SchoolAdminDashboard })));
+const UsersManagementPage = React.lazy(() => import('./components/portals/SchoolAdminPortal').then((m) => ({ default: m.UsersManagementPage })));
+const ReviewerDashboard = React.lazy(() => import('./components/portals/ReviewerPortal').then((m) => ({ default: m.ReviewerDashboard })));
+const SuperAdminDashboard = React.lazy(() => import('./components/portals/SuperAdminSupport').then((m) => ({ default: m.SuperAdminDashboard })));
+const SupportPortal = React.lazy(() => import('./components/portals/SuperAdminSupport').then((m) => ({ default: m.SupportPortal })));
+const LiveClassPage = React.lazy(() => import('./components/shared/LiveClassPage').then((m) => ({ default: m.LiveClassPage })));
+const MediaLibraryPage = React.lazy(() => import('./components/shared/MediaLibraryPage').then((m) => ({ default: m.MediaLibraryPage })));
+const AnalyticsPage = React.lazy(() => import('./components/shared/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })));
+const BillingPage = React.lazy(() => import('./components/shared/BillingNotificationsSettings').then((m) => ({ default: m.BillingPage })));
+const NotificationsPage = React.lazy(() => import('./components/shared/BillingNotificationsSettings').then((m) => ({ default: m.NotificationsPage })));
+const SettingsPage = React.lazy(() => import('./components/shared/BillingNotificationsSettings').then((m) => ({ default: m.SettingsPage })));
+const AchievementsCertificatesPage = React.lazy(() => import('./components/shared/PortalPages').then((m) => ({ default: m.AchievementsCertificatesPage })));
+const AnnouncementsPage = React.lazy(() => import('./components/shared/PortalPages').then((m) => ({ default: m.AnnouncementsPage })));
+const KnowledgeBasePage = React.lazy(() => import('./components/shared/PortalPages').then((m) => ({ default: m.KnowledgeBasePage })));
+const PracticeQuestionsPage = React.lazy(() => import('./components/shared/PortalPages').then((m) => ({ default: m.PracticeQuestionsPage })));
+const TeacherDoubtsPage = React.lazy(() => import('./components/shared/PortalPages').then((m) => ({ default: m.TeacherDoubtsPage })));
+const QuizGamesPage = React.lazy(() => import('./components/quizGames/QuizGamesPage').then((m) => ({ default: m.QuizGamesPage })));
 
 const PortalRouter: React.FC = () => {
   const { isAuthenticated, role, activeRoute } = useLMS();
@@ -104,7 +91,6 @@ const PortalRouter: React.FC = () => {
       case 'ai_tutor': return <AITutorPage />;
       case 'assessments': return <AssessmentEngine />;
       case 'quiz_games': return <QuizGamesPage />;
-      case 'practice': return <PracticeQuestionsPage />;
       case 'assignments': return <AssignmentsPage />;
       case 'timetable': return <TimetablePage />;
       case 'attendance': return <AttendancePage />;
@@ -168,7 +154,13 @@ const PortalRouter: React.FC = () => {
     }
   };
 
-  return <AppShell>{renderPage()}</AppShell>;
+  return (
+    <AppShell>
+      <React.Suspense fallback={<p role="status" className="p-6 text-sm text-[#64748B]">Loading page…</p>}>
+        {renderPage()}
+      </React.Suspense>
+    </AppShell>
+  );
 };
 
 export const App: React.FC = () => (
