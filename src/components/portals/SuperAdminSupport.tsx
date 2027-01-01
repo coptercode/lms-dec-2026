@@ -54,7 +54,9 @@ const SUPPORT_VOLUME = [
 ];
 
 export const SuperAdminDashboard: React.FC = () => {
-  const { pushToast } = useLMS();
+  const { pushToast, activeRoute } = useLMS();
+  const overview = activeRoute === 'dashboard';
+  const titles: Record<string,string> = {tenants:'School management', ai_monitoring:'AI usage', service_health:'Service health', feature_flags:'Feature flags'};
   const [tenants, setTenants] = useState(
     SCHOOLS.map((s, i) => ({
       ...s,
@@ -75,8 +77,8 @@ export const SuperAdminDashboard: React.FC = () => {
   return (
     <div className="space-y-4 sm:space-y-5">
       <DashboardHeader
-        title="Platform Super Admin Dashboard"
-        subtitle="Multi-school governance, subscriptions, AI/video monitoring & platform health."
+        title={titles[activeRoute] ?? "Platform Super Admin Dashboard"}
+        subtitle="Sample operational data · Changes apply to this session only."
         actions={
           <Button size="sm" onClick={() => pushToast('School onboarding wizard launched', 'info')}>
             + Onboard School
@@ -86,6 +88,7 @@ export const SuperAdminDashboard: React.FC = () => {
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
         <div className="xl:col-span-8 space-y-4 sm:space-y-5 min-w-0">
+{overview && (<>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5">
             <PastelStatCard title="Active Schools" value={tenants.filter((t) => t.active).length} subtitle="4 tenant clusters" trend="Healthy" icon={<Building2 className="h-4 w-4" />} tone="blue" />
             <PastelStatCard title="Total Users" value={totalStudents.toLocaleString()} subtitle="Students across tenants" trend="+6.4%" icon={<Users className="h-4 w-4" />} tone="purple" />
@@ -94,7 +97,9 @@ export const SuperAdminDashboard: React.FC = () => {
             <PastelStatCard title="Storage Used" value="1.84 TB" subtitle="of 5.0 TB allocated" trend="37%" icon={<Database className="h-4 w-4" />} tone="cyan" />
             <PastelStatCard title="Platform Health" value="99.96%" subtitle="30-day API uptime" trend="SLA" icon={<Activity className="h-4 w-4" />} tone="teal" />
           </div>
+</>)}
 
+{overview || activeRoute === 'ai_monitoring' && (<>
           <ChartCard title="AI Tutor Calls Trend" subtitle="Daily grounded AI requests across all tenant schools">
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -114,8 +119,11 @@ export const SuperAdminDashboard: React.FC = () => {
               </ResponsiveContainer>
             </div>
           </ChartCard>
+</>)}
 
-          <div className="grid lg:grid-cols-2 gap-4">
+{activeRoute !== 'ai_monitoring' && (<>
+          <div className={overview ? "grid lg:grid-cols-2 gap-4" : "space-y-4"}>
+{overview || activeRoute === 'tenants' && (<>
             <ChartCard title="School & Tenant Management" subtitle="Manage active school environments">
               <div className="space-y-2">
                 {tenants.map((ten) => (
@@ -141,13 +149,18 @@ export const SuperAdminDashboard: React.FC = () => {
                 ))}
               </div>
             </ChartCard>
+</>)}
 
-            <ChartCard title="Service Health & Feature Flags" subtitle="Live operational guardrails">
+{(overview || activeRoute === 'service_health' || activeRoute === 'feature_flags') && (<>
+            <ChartCard title={titles[activeRoute] ?? "Service Health & Feature Flags"} subtitle="Session overview">
+{(overview || activeRoute === 'service_health') && (<>
               <div className="space-y-2.5 mb-3">
                 <ProgressBar value={99} color="green" label="Core LMS API Uptime (99.96%)" showLabel />
                 <ProgressBar value={96} color="green" label="AI Grounding Guardrail Service" showLabel />
                 <ProgressBar value={88} color="amber" label="Video Narration Render Pool" showLabel />
               </div>
+</>)}
+{(overview || activeRoute === 'feature_flags') && (<>
               <div className="pt-2.5 border-t border-[#EAE3E3] space-y-1.5">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] flex items-center gap-1">
                   <Flag className="h-3 w-3 text-[#FF6B5B]" /> Feature Flags
@@ -164,10 +177,14 @@ export const SuperAdminDashboard: React.FC = () => {
                   </label>
                 ))}
               </div>
+</>)}
             </ChartCard>
+</>)}
           </div>
+</>)}
         </div>
 
+{overview && (<>
         <div className="xl:col-span-4 space-y-4 sm:space-y-5 min-w-0">
           <SummaryDonutWidget
             title="Storage Allocation"
@@ -191,13 +208,21 @@ export const SuperAdminDashboard: React.FC = () => {
             </InlineAlert>
           </div>
         </div>
+</>)}
       </div>
     </div>
   );
 };
 
 export const SupportPortal: React.FC = () => {
-  const { tickets, updateTicket } = useLMS();
+  const { tickets: allTickets, updateTicket, activeRoute } = useLMS();
+  const titles: Record<string,string> = {tickets:'Active tickets', support_access:'Access requests', resolution_history:'Resolved tickets'};
+  const tickets = allTickets.filter(ticket => {
+    if (activeRoute === 'resolution_history') return ticket.status === 'Resolved';
+    if (activeRoute === 'tickets') return ticket.status !== 'Resolved';
+    if (activeRoute === 'support_access') return ticket.accessApproval !== 'Not Requested';
+    return true;
+  });
   const openCount = tickets.filter((t) => t.status === 'Open').length;
   const resolvedCount = tickets.filter((t) => t.status === 'Resolved').length;
   const pendingAccess = tickets.filter((t) => t.accessApproval === 'Pending').length;
@@ -205,7 +230,7 @@ export const SupportPortal: React.FC = () => {
   return (
     <div className="space-y-4 sm:space-y-5">
       <DashboardHeader
-        title="Support Agent Dashboard"
+        title={titles[activeRoute] ?? "Support Agent Dashboard"}
         subtitle="Masked sensitive information & authorized time-boxed support access only."
       />
 
@@ -241,6 +266,7 @@ export const SupportPortal: React.FC = () => {
           </ChartCard>
 
           <div className="space-y-3">
+            {!tickets.length && <p role="status">No matching tickets.</p>}
             {tickets.map((tkt) => (
               <Card key={tkt.id} className="p-4 sm:p-5 space-y-3 rounded-2xl border-[#EAE3E3]">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">

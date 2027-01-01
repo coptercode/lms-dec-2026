@@ -46,7 +46,9 @@ const REVIEW_VOLUME = [
 ];
 
 export const ReviewerDashboard: React.FC = () => {
-  const { media, updateMediaLifecycle, pushToast } = useLMS();
+  const { media: assets, activeRoute, updateMediaLifecycle, pushToast } = useLMS();
+  const media = assets.filter(item => activeRoute === 'video_review' ? item.contentType === 'Video'
+    : activeRoute === 'review_queue' ? item.lifecycle === 'Review' : true);
   const [feedbackAssetId, setFeedbackAssetId] = useState<string | null>(null);
   const [feedbackText, setFeedbackText] = useState('');
   const [rejectedCount, setRejectedCount] = useState(2);
@@ -67,7 +69,7 @@ export const ReviewerDashboard: React.FC = () => {
   return (
     <div className="space-y-4 sm:space-y-5">
       <DashboardHeader
-        title="Content Reviewer Dashboard"
+        title={activeRoute === 'video_review' ? 'Video review' : activeRoute === 'review_queue' ? 'Pending reviews' : 'Content Reviewer Dashboard'}
         subtitle="Academic QA queue, source verification, AI video review & lifecycle governance."
       />
 
@@ -115,6 +117,7 @@ export const ReviewerDashboard: React.FC = () => {
 
           {/* Assigned Review Queue */}
           <div className="space-y-2.5">
+            {!media.length && <p role="status">No matching content.</p>}
             {media.map((item) => (
               <Card key={item.id} className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl border-[#EAE3E3]">
                 <div className="space-y-1 min-w-0">
