@@ -271,6 +271,7 @@ model School {
   isActive          Boolean              @default(true)
   storageLimitMb    Int                  @default(1024)
   aiTokenLimit      Int                  @default(100000)
+  aiDailyMessageLimit Int?
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
   board             Board                @relation(fields: [boardId], references: [id])
@@ -322,6 +323,7 @@ model School {
   invoices                Invoice[]
   refunds                 Refund[]
   liveClassRecordings     LiveClassRecording[]
+  assignmentTargets       AssignmentTarget[]
 
   @@index([boardId])
   @@index([isActive])
@@ -444,6 +446,7 @@ model StudentProfile {
   subjectSelections       StudentSubjectSelection[]
   evaluations             Evaluation[]
   facultyOverrides        FacultyOverride[]
+  assignmentTargets       AssignmentTarget[]
 
   @@unique([schoolId, admissionNo])
   @@index([schoolId, sectionId])
@@ -549,6 +552,7 @@ model Section {
   calendarEvents          CalendarEvent[]
   invitations             UserInvitation[]
   enrollmentHistories     StudentEnrollmentHistory[]
+  assignmentTargets       AssignmentTarget[]
 
   @@unique([classRoomId, name])
   @@index([classRoomId])
@@ -678,31 +682,41 @@ model ExamPattern {
 }
 
 model StudyMaterial {
-  id           String         @id @default(uuid())
-  schoolId     String
-  topicId      String
-  createdById  String
-  storedFileId String?
-  title        String
-  type         MaterialType
-  url          String?
-  description  String?
-  status       MaterialStatus @default(published)
-  publishedAt  DateTime?
-  archivedAt   DateTime?
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-  school       School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  topic        Topic          @relation(fields: [topicId], references: [id], onDelete: Cascade)
-  createdBy    User           @relation(fields: [createdById], references: [id])
-  storedFile   StoredFile?    @relation(fields: [storedFileId], references: [id], onDelete: SetNull)
-  aiVideos     AiVideo[]
-  assignments  ContentAssignment[]
-  progresses   ContentProgress[]
+  id                    String                @id @default(uuid())
+  schoolId              String
+  topicId               String
+  createdById           String
+  storedFileId          String?
+  title                 String
+  type                  MaterialType
+  url                   String?
+  description           String?
+  status                MaterialStatus        @default(published)
+  durationSeconds       Int?
+  format                String?
+  thumbnailUrl          String?
+  thumbnailFileId       String?
+  processingStatus      VideoProcessingStatus @default(not_applicable)
+  processingError       String?
+  uploadProgressPercent Int?
+  publishedAt           DateTime?
+  archivedAt            DateTime?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  school                School                @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  topic                 Topic                 @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  createdBy             User                  @relation(fields: [createdById], references: [id])
+  storedFile            StoredFile?           @relation(fields: [storedFileId], references: [id], onDelete: SetNull)
+  thumbnailFile         StoredFile?           @relation("MaterialThumbnail", fields: [thumbnailFileId], references: [id], onDelete: SetNull)
+  aiVideos              AiVideo[]
+  assignments           ContentAssignment[]
+  progresses            ContentProgress[]
 
   @@index([schoolId, topicId])
   @@index([schoolId, status])
+  @@index([schoolId, processingStatus])
   @@index([storedFileId])
+  @@index([thumbnailFileId])
 }
 
 model LessonPlan {
@@ -797,6 +811,7 @@ model AiTutorMessage {
   sessionId  String
   sender     AiSender
   content    String
+  mode       String?
   tokenCount Int            @default(0)
   createdAt  DateTime       @default(now())
   session    AiTutorSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -1110,6 +1125,7 @@ model Assignment {
   storedFile       StoredFile?            @relation("AssignmentAttachment", fields: [storedFileId], references: [id], onDelete: SetNull)
   submissions      AssignmentSubmission[]
   milestones       ProjectMilestone[]
+  targets          AssignmentTarget[]
 
   @@index([schoolId, sectionId, dueDate])
   @@index([schoolId, assignmentType, status])
@@ -1124,11 +1140,13 @@ model AssignmentSubmission {
   storedFileId   String?
   status         SubmissionStatus     @default(submitted)
   isLate         Boolean              @default(false)
-  attemptNumber  Int                  @default(1)
-  submittedAt    DateTime             @default(now())
-  marks          Float?
-  feedback       String?
-  gradedById     String?
+  attemptNumber           Int                  @default(1)
+  submittedAt             DateTime             @default(now())
+  marks                   Float?
+  feedback                String?
+  resubmissionRequestedAt DateTime?
+  resubmissionDueDate     DateTime?
+  gradedById              String?
   gradedAt       DateTime?
   assignment     Assignment           @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   student        StudentProfile       @relation(fields: [studentId], references: [id], onDelete: Cascade)
@@ -1391,6 +1409,9 @@ enum DeliveryStatus {
 enum FilePurpose {
   study_material
   assignment_submission
+  video
+  thumbnail
+  assignment_attachment
 }
 
 enum StorageDriver {
@@ -1452,6 +1473,7 @@ model StoredFile {
   school                School                 @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   uploadedBy            User                   @relation(fields: [uploadedById], references: [id])
   studyMaterials        StudyMaterial[]
+  materialThumbnails    StudyMaterial[]        @relation("MaterialThumbnail")
   aiVideos              AiVideo[]
   assignmentAttachments Assignment[]           @relation("AssignmentAttachment")
   submissionAttachments AssignmentSubmission[] @relation("SubmissionAttachment")
@@ -2196,4 +2218,40 @@ model LiveClassRecording {
 
   @@index([schoolId, status])
   @@index([liveClassId, status])
+}
+
+// =========================================================================
+// PHASE 2: Uploaded Video Metadata on StudyMaterial, Assignment Targeting
+//          (individual students / multi-section groups), AI Tutor Mode & Limit
+// =========================================================================
+
+enum VideoProcessingStatus {
+  not_applicable
+  uploading
+  processing
+  ready
+  failed
+}
+
+enum AssignmentTargetType {
+  section
+  student
+}
+
+model AssignmentTarget {
+  id           String               @id @default(uuid())
+  schoolId     String
+  assignmentId String
+  targetType   AssignmentTargetType
+  sectionId    String?
+  studentId    String?
+  createdAt    DateTime             @default(now())
+  school       School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  assignment   Assignment           @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  section      Section?             @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  student      StudentProfile?      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, assignmentId])
+  @@index([sectionId])
+  @@index([studentId])
 }
