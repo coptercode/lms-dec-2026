@@ -7,6 +7,6 @@ coverage/
 *.log
 npm-debug.log*
 src/generated/
-storage/
+/storage/
 .DS_Store
 Thumbs.db

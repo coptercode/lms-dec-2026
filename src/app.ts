@@ -53,6 +53,10 @@ import './modules/billing/billing.schema.js';
 import './modules/invitations/invitations.schema.js';
 import './modules/faculty/faculty.schema.js';
 import './modules/video-learning/video-learning.schema.js';
+import './modules/course-completion/course-completion.schema.js';
+import './modules/library/library.schema.js';
+import './modules/examinations/examinations.schema.js';
+import './modules/calendar/calendar.schema.js';
 
 export interface AppDependencies {
   env: Env;
@@ -134,11 +138,13 @@ export function createApp({
 
   app.use('/health', createHealthRouter(checkReady));
 
-  const openApiDocument = generateOpenApiDocument();
-  app.get('/api/docs.json', (_req, res) => {
-    res.status(200).json(openApiDocument);
-  });
-  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+  if (env.ENABLE_API_DOCS) {
+    const openApiDocument = generateOpenApiDocument();
+    app.get('/api/docs.json', (_req, res) => {
+      res.status(200).json(openApiDocument);
+    });
+    app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+  }
 
   v1Router.get('/', (_req, res) => {
     res.status(200).json({

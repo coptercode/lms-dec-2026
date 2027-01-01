@@ -79,4 +79,23 @@ describe('env configuration', () => {
       }),
     ).toThrow(/separate from JWT_ACCESS_SECRET/i);
   });
+
+  it('defaults ENABLE_API_DOCS to true outside production and false in production', () => {
+    expect(parseEnv(baseValid).ENABLE_API_DOCS).toBe(true);
+    expect(parseEnv({ ...baseValid, ENABLE_API_DOCS: 'false' }).ENABLE_API_DOCS).toBe(false);
+
+    const prodValid = {
+      ...baseValid,
+      NODE_ENV: 'production',
+      AUTH_MESSAGE_SENDER: 'disabled',
+      MALWARE_SCANNER: 'disabled',
+      NOTIFICATION_PROVIDER: 'disabled',
+      AI_PROVIDER: 'disabled',
+      VIDEO_PROVIDER: 'disabled',
+      PAYMENT_PROVIDER: 'disabled',
+      MFA_ENCRYPTION_KEY: 'e'.repeat(40),
+    };
+    expect(parseEnv(prodValid).ENABLE_API_DOCS).toBe(false);
+    expect(parseEnv({ ...prodValid, ENABLE_API_DOCS: 'true' }).ENABLE_API_DOCS).toBe(true);
+  });
 });

@@ -56,6 +56,7 @@ const envSchema = z
     PAYMENT_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
     PAYMENT_WEBHOOK_SECRET: z.string().min(32).optional(),
     MFA_ENCRYPTION_KEY: z.string().min(32).optional(),
+    ENABLE_API_DOCS: z.enum(['true', 'false']).optional(),
     TRUST_PROXY: z
       .string()
       .default('false')
@@ -161,7 +162,14 @@ const envSchema = z
         message: 'STORAGE_SIGNING_SECRET must be separate from JWT and OTP secrets.',
       });
     }
-  });
+  })
+  .transform((data) => ({
+    ...data,
+    ENABLE_API_DOCS:
+      data.ENABLE_API_DOCS !== undefined
+        ? data.ENABLE_API_DOCS === 'true'
+        : data.NODE_ENV !== 'production',
+  }));
 
 export type Env = z.infer<typeof envSchema>;
 

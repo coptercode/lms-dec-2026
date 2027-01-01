@@ -128,6 +128,11 @@ describe('Automated Route Permission Manifest Guard', () => {
       { file: 'src/modules/subjects/subjects.routes.ts', mountMap: { router: '/api/v1/subjects' } },
       { file: 'src/modules/invitations/invitations.routes.ts', mountMap: { router: '/api/v1/invitations' } },
       { file: 'src/modules/faculty/faculty.routes.ts', mountMap: { router: '/api/v1/faculty' } },
+      { file: 'src/modules/video-learning/video-learning.routes.ts', mountMap: { router: '/api/v1/video-learning' } },
+      { file: 'src/modules/course-completion/course-completion.routes.ts', mountMap: { router: '/api/v1/course-completion' } },
+      { file: 'src/modules/library/library.routes.ts', mountMap: { router: '/api/v1/library' } },
+      { file: 'src/modules/examinations/examinations.routes.ts', mountMap: { router: '/api/v1/examinations' } },
+      { file: 'src/modules/calendar/calendar.routes.ts', mountMap: { router: '/api/v1/calendar' } },
       { file: 'src/modules/communication/communication.routes.ts', mountMap: { router: '/api/v1/communication' } },
       { file: 'src/modules/billing/billing.routes.ts', mountMap: { router: '/api/v1/billing' } },
       {
