@@ -219,7 +219,7 @@ export const PoliciesPage: React.FC = () => (
   <div className="space-y-5 max-w-3xl">
     <SectionHeader title="Grading & Progression Policies" subtitle="Institutional enforcement rules across all boards" />
     <InlineAlert tone="warning" title="Mandatory Chapter Progression Gate (Immutable Rule)">
-      Automatic chapter unlocking requires a score <strong>strictly greater than 70%</strong> (71%+). A score of <strong>exactly 70% or below</strong> keeps the next chapter locked.
+      Automatic chapter unlocking requires a score <strong>strictly greater than 70%</strong>. A score of <strong>exactly 70% or below</strong> keeps the next chapter locked.
     </InlineAlert>
     <Card className="p-5 space-y-3 text-xs text-slate-700">
       <div className="flex items-center justify-between py-2 border-b border-slate-100">
