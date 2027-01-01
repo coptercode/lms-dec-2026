@@ -6,7 +6,7 @@ import {
   EnrolmentStatus,
   InvitationStatus,
   RoleCode,
-  UserStatus,
+  type UserStatus,
 } from '../../generated/prisma/client.js';
 import { writeAuditEvent } from '../../shared/audit/audit.service.js';
 import type { AuthContext } from '../../shared/auth/middleware.js';

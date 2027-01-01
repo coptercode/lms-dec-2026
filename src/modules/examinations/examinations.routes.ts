@@ -7,7 +7,7 @@ import {
   ExamMode,
   ExamQuestionType,
 } from '../../generated/prisma/client.js';
-import { createRequireAuth } from '../../shared/auth/middleware.js';
+import { createRequireAuth, getAuth } from '../../shared/auth/middleware.js';
 import type { Env } from '../../shared/config/env.js';
 import { BadRequestError } from '../../shared/errors/app-error.js';
 import { ExaminationsService, type RequestMeta } from './examinations.service.js';
@@ -25,8 +25,8 @@ const createQuestionSchema = z.object({
   subjectName: z.string().min(1).max(120),
   chapterTitle: z.string().max(200).optional(),
   topicTitle: z.string().max(200).optional(),
-  questionType: z.nativeEnum(ExamQuestionType),
-  difficulty: z.nativeEnum(ExamDifficulty).optional(),
+  questionType: z.enum(ExamQuestionType),
+  difficulty: z.enum(ExamDifficulty).optional(),
   questionText: z.string().min(3).max(4000),
   options: z.array(z.string()).optional(),
   correctAnswer: z.unknown().optional(),
@@ -40,8 +40,8 @@ const createExamSchema = z.object({
   title: z.string().min(2).max(200),
   description: z.string().max(2000).optional(),
   instructions: z.string().max(3000).optional(),
-  category: z.nativeEnum(ExamCategory).optional(),
-  mode: z.nativeEnum(ExamMode).optional(),
+  category: z.enum(ExamCategory).optional(),
+  mode: z.enum(ExamMode).optional(),
   gradeLevel: z.number().int().min(9).max(12),
   subjectName: z.string().min(1).max(120),
   chapterTitle: z.string().max(200).optional(),
@@ -55,15 +55,15 @@ const createExamSchema = z.object({
   scheduledStartAt: z.string().nullable().optional(),
   scheduledEndAt: z.string().nullable().optional(),
   status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']).optional(),
-  questionIds: z.array(z.string().uuid()).min(1),
+  questionIds: z.array(z.uuid()).min(1),
 });
 
 const autoGenerateSchema = z.object({
   title: z.string().min(2).max(200),
   gradeLevel: z.number().int().min(9).max(12),
   subjectName: z.string().min(1).max(120),
-  category: z.nativeEnum(ExamCategory).optional(),
-  mode: z.nativeEnum(ExamMode).optional(),
+  category: z.enum(ExamCategory).optional(),
+  mode: z.enum(ExamMode).optional(),
   durationMinutes: z.number().int().min(1).max(480).optional(),
   passingPercent: z.number().int().min(0).max(100).optional(),
   easyCount: z.number().int().min(0).max(100),
@@ -80,13 +80,13 @@ export function createExaminationsRouter(prisma: PrismaClient, env: Env): Router
   router.use(requireAuth);
 
   router.get('/admin/overview', async (req, res) => {
-    res.status(200).json(await service.getAdminOverview(req.auth!));
+    res.status(200).json(await service.getAdminOverview(getAuth(req)));
   });
 
   router.get('/parent/:studentUserId/summary', async (req, res) => {
     const id = req.params['studentUserId'];
     if (!id) throw new BadRequestError('studentUserId is required');
-    res.status(200).json(await service.getParentExamSummary(req.auth!, id));
+    res.status(200).json(await service.getParentExamSummary(getAuth(req), id));
   });
 
   // Question Bank
@@ -94,7 +94,7 @@ export function createExaminationsRouter(prisma: PrismaClient, env: Env): Router
     const gradeRaw = typeof req.query['gradeLevel'] === 'string' ? Number(req.query['gradeLevel']) : undefined;
     const diffRaw = typeof req.query['difficulty'] === 'string' ? req.query['difficulty'] : undefined;
     res.status(200).json(
-      await service.listQuestions(req.auth!, {
+      await service.listQuestions(getAuth(req), {
         gradeLevel: gradeRaw && [9, 10, 11, 12].includes(gradeRaw) ? gradeRaw : undefined,
         subjectName: typeof req.query['subjectName'] === 'string' ? req.query['subjectName'] : undefined,
         difficulty:
@@ -109,13 +109,13 @@ export function createExaminationsRouter(prisma: PrismaClient, env: Env): Router
   router.post('/questions', async (req, res) => {
     const parsed = createQuestionSchema.safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid question payload', { issues: parsed.error.issues });
-    res.status(201).json(await service.createQuestion(req.auth!, parsed.data));
+    res.status(201).json(await service.createQuestion(getAuth(req), parsed.data));
   });
 
   router.delete('/questions/:id', async (req, res) => {
     const id = req.params['id'];
     if (!id) throw new BadRequestError('id is required');
-    res.status(200).json(await service.deleteQuestion(req.auth!, id));
+    res.status(200).json(await service.deleteQuestion(getAuth(req), id));
   });
 
   // Examinations
@@ -124,7 +124,7 @@ export function createExaminationsRouter(prisma: PrismaClient, env: Env): Router
     const catRaw = typeof req.query['category'] === 'string' ? req.query['category'] : undefined;
     const modeRaw = typeof req.query['mode'] === 'string' ? req.query['mode'] : undefined;
     res.status(200).json(
-      await service.listExaminations(req.auth!, {
+      await service.listExaminations(getAuth(req), {
         gradeLevel: gradeRaw && [9, 10, 11, 12].includes(gradeRaw) ? gradeRaw : undefined,
         subjectName: typeof req.query['subjectName'] === 'string' ? req.query['subjectName'] : undefined,
         category:
@@ -143,13 +143,13 @@ export function createExaminationsRouter(prisma: PrismaClient, env: Env): Router
   router.post('/exams', async (req, res) => {
     const parsed = createExamSchema.safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid exam payload', { issues: parsed.error.issues });
-    res.status(201).json(await service.createExamination(req.auth!, parsed.data, getMeta(req)));
+    res.status(201).json(await service.createExamination(getAuth(req), parsed.data, getMeta(req)));
   });
 
   router.post('/exams/auto-generate', async (req, res) => {
     const parsed = autoGenerateSchema.safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid auto-generate payload', { issues: parsed.error.issues });
-    res.status(201).json(await service.autoGenerateExam(req.auth!, parsed.data, getMeta(req)));
+    res.status(201).json(await service.autoGenerateExam(getAuth(req), parsed.data, getMeta(req)));
   });
 
   router.patch('/exams/:id', async (req, res) => {
@@ -157,13 +157,13 @@ export function createExaminationsRouter(prisma: PrismaClient, env: Env): Router
     if (!id) throw new BadRequestError('id is required');
     const parsed = z.object({ status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']) }).safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid status');
-    res.status(200).json(await service.updateExamStatus(req.auth!, id, parsed.data.status));
+    res.status(200).json(await service.updateExamStatus(getAuth(req), id, parsed.data.status));
   });
 
   router.get('/exams/:id/pdf', async (req, res) => {
     const id = req.params['id'];
     if (!id) throw new BadRequestError('id is required');
-    const pdf = await service.generateExamPaperPdf(req.auth!, id);
+    const pdf = await service.generateExamPaperPdf(getAuth(req), id);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="exam-paper-${id}.pdf"`);
     res.status(200).send(pdf);
@@ -172,12 +172,12 @@ export function createExaminationsRouter(prisma: PrismaClient, env: Env): Router
   router.get('/exams/:id/monitor', async (req, res) => {
     const id = req.params['id'];
     if (!id) throw new BadRequestError('id is required');
-    res.status(200).json(await service.monitorExam(req.auth!, id));
+    res.status(200).json(await service.monitorExam(getAuth(req), id));
   });
 
   // Sessions & Attempts (strictly student-only personal results endpoint)
   router.get('/sessions/mine', async (req, res) => {
-    const auth = req.auth!;
+    const auth = getAuth(req);
     const isStudent = auth.roles.some((r) => r.code === 'STUDENT');
     if (!isStudent) {
       res.status(403).json({
@@ -196,13 +196,13 @@ export function createExaminationsRouter(prisma: PrismaClient, env: Env): Router
   router.post('/exams/:id/start', async (req, res) => {
     const id = req.params['id'];
     if (!id) throw new BadRequestError('id is required');
-    res.status(200).json(await service.startExam(req.auth!, id));
+    res.status(200).json(await service.startExam(getAuth(req), id));
   });
 
   router.get('/sessions/:sessionId', async (req, res) => {
     const sessionId = req.params['sessionId'];
     if (!sessionId) throw new BadRequestError('sessionId is required');
-    res.status(200).json(await service.getSessionDetail(req.auth!, sessionId));
+    res.status(200).json(await service.getSessionDetail(getAuth(req), sessionId));
   });
 
   router.put('/sessions/:sessionId/answers', async (req, res) => {
@@ -216,13 +216,13 @@ export function createExaminationsRouter(prisma: PrismaClient, env: Env): Router
       })
       .safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid answers payload');
-    res.status(200).json(await service.saveAnswers(req.auth!, sessionId, parsed.data));
+    res.status(200).json(await service.saveAnswers(getAuth(req), sessionId, parsed.data));
   });
 
   router.post('/sessions/:sessionId/submit', async (req, res) => {
     const sessionId = req.params['sessionId'];
     if (!sessionId) throw new BadRequestError('sessionId is required');
-    res.status(200).json(await service.submitExam(req.auth!, sessionId));
+    res.status(200).json(await service.submitExam(getAuth(req), sessionId));
   });
 
   router.post('/sessions/:sessionId/grade', async (req, res) => {
@@ -235,7 +235,7 @@ export function createExaminationsRouter(prisma: PrismaClient, env: Env): Router
       })
       .safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid grade payload');
-    res.status(200).json(await service.gradeSubjective(req.auth!, sessionId, parsed.data));
+    res.status(200).json(await service.gradeSubjective(getAuth(req), sessionId, parsed.data));
   });
 
   return router;

@@ -305,30 +305,6 @@ export class InvitationsService {
       throw new BadRequestError('At least one subjectId is required for student invitation');
     }
 
-    // Teachers may ONLY invite students into their own ACTIVE allocations (section + subjects)
-    if (!isAdmin) {
-      const allocations = await this.prisma.teacherAllocation.findMany({
-        where: {
-          schoolId,
-          teacherUserId: auth.userId,
-          sectionId: input.sectionId,
-          academicYearId: input.academicYearId,
-          status: AllocationStatus.ACTIVE,
-          subjectId: { in: input.subjectIds },
-        },
-        select: { subjectId: true, courseId: true },
-      });
-
-      const allowedSubjects = new Set(allocations.map((a) => a.subjectId));
-      const unauthorizedSubjects = input.subjectIds.filter((sid) => !allowedSubjects.has(sid));
-      if (unauthorizedSubjects.length > 0) {
-        throw new ForbiddenError(
-          'You are not actively allocated to one or more requested subjects in this section',
-          { code: 'UNAUTHORIZED_ALLOCATION' },
-        );
-      }
-    }
-
     const email = input.email.trim().toLowerCase();
     const existingActive = await this.prisma.invitation.findFirst({
       where: {

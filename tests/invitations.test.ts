@@ -65,7 +65,8 @@ async function createAndLoginAdmin(email: string, schoolId: string) {
   });
   const loginRes = await request(app).post('/api/v1/auth/login').send({ email, password: PASS });
   expect(loginRes.status).toBe(200);
-  return { token: loginRes.body.accessToken as string, userId: user.id };
+  const loginBody = loginRes.body as { accessToken: string };
+  return { token: loginBody.accessToken, userId: user.id };
 }
 
 beforeAll(async () => {
@@ -187,14 +188,16 @@ describe('Hierarchical Faculty -> Student Invitation System (Phase 2)', () => {
       console.error('inviteFaculty failed:', res.status, JSON.stringify(res.body));
     }
     expect(res.status).toBe(201);
-    expect(res.body.invitation.status).toBe('SENT');
-    expect(res.body.invitation.roleCode).toBe('TEACHER');
-    expect(res.body.invitation).not.toHaveProperty('tokenHash');
-    facultyInviteId = res.body.invitation.id as string;
+    const invBody = res.body as { invitation: { id: string; status: string; roleCode: string } };
+    expect(invBody.invitation.status).toBe('SENT');
+    expect(invBody.invitation.roleCode).toBe('TEACHER');
+    expect(invBody.invitation).not.toHaveProperty('tokenHash');
+    facultyInviteId = invBody.invitation.id;
 
     const msg = messageSender.findLatest(facultyEmail, 'INVITE');
     expect(msg).toBeDefined();
-    facultyInviteToken = msg!.token;
+    if (!msg) throw new Error('Expected faculty invite message');
+    facultyInviteToken = msg.token;
 
     const dup = await request(app)
       .post('/api/v1/invitations/faculty')
@@ -218,14 +221,15 @@ describe('Hierarchical Faculty -> Student Invitation System (Phase 2)', () => {
   it('3. faculty accepts invitation, token cannot be reused, and account becomes active', async () => {
     const verify = await request(app).get(`/api/v1/invitations/verify?token=${facultyInviteToken}`);
     expect(verify.status).toBe(200);
-    expect(verify.body.invitation.recipientEmail).toBe(facultyEmail);
+    expect((verify.body as { invitation: { recipientEmail: string } }).invitation.recipientEmail).toBe(facultyEmail);
 
     const accept = await request(app)
       .post('/api/v1/invitations/accept')
       .send({ token: facultyInviteToken, password: PASS, acceptTerms: true });
     expect(accept.status).toBe(200);
-    expect(accept.body.roleCode).toBe('TEACHER');
-    facultyUserId = accept.body.userId as string;
+    const acceptBody = accept.body as { roleCode: string; userId: string };
+    expect(acceptBody.roleCode).toBe('TEACHER');
+    facultyUserId = acceptBody.userId;
 
     const reuse = await request(app)
       .post('/api/v1/invitations/accept')
@@ -236,7 +240,7 @@ describe('Hierarchical Faculty -> Student Invitation System (Phase 2)', () => {
       .post('/api/v1/auth/login')
       .send({ email: facultyEmail, password: PASS });
     expect(login.status).toBe(200);
-    facultyToken = login.body.accessToken as string;
+    facultyToken = (login.body as { accessToken: string }).accessToken;
   });
 
   it('4. faculty cannot invite another faculty member', async () => {
@@ -276,8 +280,9 @@ describe('Hierarchical Faculty -> Student Invitation System (Phase 2)', () => {
       .get('/api/v1/invitations/faculty/options')
       .set('Authorization', `Bearer ${facultyToken}`);
     expect(opts.status).toBe(200);
-    expect(opts.body.items).toHaveLength(1);
-    expect(opts.body.items[0].subjectId).toBe(subjectAllowedId);
+    const optsBody = opts.body as { items: Array<{ subjectId: string }> };
+    expect(optsBody.items).toHaveLength(1);
+    expect(optsBody.items[0]?.subjectId).toBe(subjectAllowedId);
 
     // Unauthorized subject blocked
     const unauthSub = await request(app)
@@ -320,7 +325,8 @@ describe('Hierarchical Faculty -> Student Invitation System (Phase 2)', () => {
     expect(ok.status).toBe(201);
     const msg = messageSender.findLatest(studentEmail, 'INVITE');
     expect(msg).toBeDefined();
-    studentInviteToken = msg!.token;
+    if (!msg) throw new Error('Expected student invite message');
+    studentInviteToken = msg.token;
   });
 
   it('6. student accepts invitation and is auto-enrolled in exact section & subject', async () => {
@@ -328,16 +334,17 @@ describe('Hierarchical Faculty -> Student Invitation System (Phase 2)', () => {
       .post('/api/v1/invitations/accept')
       .send({ token: studentInviteToken, password: PASS });
     expect(accept.status).toBe(200);
-    expect(accept.body.roleCode).toBe('STUDENT');
+    const acceptBody = accept.body as { roleCode: string; userId: string };
+    expect(acceptBody.roleCode).toBe('STUDENT');
 
-    const studentUserId = accept.body.userId as string;
+    const studentUserId = acceptBody.userId;
     const enrolment = await prisma.enrolment.findFirst({
       where: { schoolId: schoolAId, studentUserId, sectionId: sectionAId, status: 'ACTIVE' },
       include: { subjectSelections: true },
     });
     expect(enrolment).not.toBeNull();
-    expect(enrolment!.invitedByFacultyId).toBe(facultyUserId);
-    expect(enrolment!.subjectSelections.map((s) => s.subjectId)).toEqual([subjectAllowedId]);
+    expect(enrolment?.invitedByFacultyId).toBe(facultyUserId);
+    expect(enrolment?.subjectSelections.map((s) => s.subjectId)).toEqual([subjectAllowedId]);
   });
 
   it('7. revoked invitations cannot be accepted and audit/event logs are recorded', async () => {
@@ -353,15 +360,17 @@ describe('Hierarchical Faculty -> Student Invitation System (Phase 2)', () => {
         subjectIds: [subjectAllowedId],
       });
     expect(created.status).toBe(201);
-    const invId = created.body.invitation.id as string;
-    const rawToken = messageSender.findLatest(revokeEmail, 'INVITE')!.token;
+    const invId = (created.body as { invitation: { id: string } }).invitation.id;
+    const revokeMsg = messageSender.findLatest(revokeEmail, 'INVITE');
+    if (!revokeMsg) throw new Error('Expected revoke invite message');
+    const rawToken = revokeMsg.token;
 
     const rev = await request(app)
       .post(`/api/v1/invitations/${invId}/revoke`)
       .set('Authorization', `Bearer ${facultyToken}`)
       .send({ reason: 'Invited in error' });
     expect(rev.status).toBe(200);
-    expect(rev.body.invitation.status).toBe('REVOKED');
+    expect((rev.body as { invitation: { status: string } }).invitation.status).toBe('REVOKED');
 
     const attempt = await request(app)
       .post('/api/v1/invitations/accept')

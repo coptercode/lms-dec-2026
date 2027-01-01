@@ -60,7 +60,8 @@ async function createAndLogin(email: string, roleCode: RoleCode, schoolId: strin
   await prisma.userRole.create({ data: { userId: user.id, roleId: role.id, schoolId } });
   const res = await request(app).post('/api/v1/auth/login').send({ email, password: PASS });
   expect(res.status).toBe(200);
-  return { token: res.body.accessToken as string, userId: user.id };
+  const body = res.body as { accessToken: string };
+  return { token: body.accessToken, userId: user.id };
 }
 
 beforeAll(async () => {
@@ -147,7 +148,7 @@ describe('School Admin Faculty Management & Academic Allocations (Phase 3)', () 
       .set('Authorization', `Bearer ${adminAToken}`)
       .send({ code: `CS-${runId}`, name: 'Computer Science' });
     expect(deptRes.status).toBe(201);
-    departmentId = deptRes.body.department.id as string;
+    departmentId = (deptRes.body as { department: { id: string } }).department.id;
 
     const dupDept = await request(app)
       .post('/api/v1/faculty/departments')
@@ -160,7 +161,7 @@ describe('School Admin Faculty Management & Academic Allocations (Phase 3)', () 
       .set('Authorization', `Bearer ${adminAToken}`)
       .send({ code: `CS11-${runId}`, name: 'Computer Science Class 11', departmentId });
     expect(courseRes.status).toBe(201);
-    courseId = courseRes.body.course.id as string;
+    courseId = (courseRes.body as { course: { id: string } }).course.id;
   });
 
   it('manages faculty profile and separate expertise records', async () => {
@@ -175,14 +176,14 @@ describe('School Admin Faculty Management & Academic Allocations (Phase 3)', () 
         experienceYears: 6,
       });
     expect(upd.status).toBe(200);
-    expect(upd.body.profile.designation).toBe('Assistant Professor');
+    expect((upd.body as { profile: { designation: string } }).profile.designation).toBe('Assistant Professor');
 
     const expRes = await request(app)
       .post(`/api/v1/faculty/${teacherAId}/expertise`)
       .set('Authorization', `Bearer ${adminAToken}`)
       .send({ subjectId, courseId, proficiencyLevel: 'EXPERT', notes: 'Taught SQL & normalization' });
     expect(expRes.status).toBe(201);
-    expertiseId = expRes.body.expertise.id as string;
+    expertiseId = (expRes.body as { expertise: { id: string } }).expertise.id;
 
     // Cross-tenant admin cannot modify School A faculty
     const cross = await request(app)
@@ -195,10 +196,17 @@ describe('School Admin Faculty Management & Academic Allocations (Phase 3)', () 
       .get('/api/v1/faculty')
       .set('Authorization', `Bearer ${adminAToken}`);
     expect(list.status).toBe(200);
-    const found = list.body.items.find((u: { id: string }) => u.id === teacherAId);
+    const listBody = list.body as {
+      items: Array<{
+        id: string;
+        facultyProfile: { expertise: unknown[] };
+        teacherAllocations: unknown[];
+      }>;
+    };
+    const found = listBody.items.find((u) => u.id === teacherAId);
     expect(found).toBeDefined();
-    expect(found.facultyProfile.expertise).toHaveLength(1);
-    expect(found.teacherAllocations).toHaveLength(0); // Expertise is strictly separate from allocations
+    expect(found?.facultyProfile.expertise).toHaveLength(1);
+    expect(found?.teacherAllocations).toHaveLength(0); // Expertise is strictly separate from allocations
 
     const del = await request(app)
       .delete(`/api/v1/faculty/${teacherAId}/expertise/${expertiseId}`)
@@ -220,8 +228,9 @@ describe('School Admin Faculty Management & Academic Allocations (Phase 3)', () 
         ],
       });
     expect(res.status).toBe(200);
-    expect(res.body.created).toHaveLength(2);
-    expect(res.body.failed).toHaveLength(1);
+    const bulkBody = res.body as { created: unknown[]; failed: unknown[] };
+    expect(bulkBody.created).toHaveLength(2);
+    expect(bulkBody.failed).toHaveLength(1);
   });
 
   it('assigns faculty allocation, prevents duplicates, and reports workload + history', async () => {
@@ -254,16 +263,24 @@ describe('School Admin Faculty Management & Academic Allocations (Phase 3)', () 
       .get('/api/v1/faculty/workload')
       .set('Authorization', `Bearer ${adminAToken}`);
     expect(workload.status).toBe(200);
-    const row = workload.body.items.find((w: { teacherUserId: string }) => w.teacherUserId === teacherAId);
+    const workloadBody = workload.body as {
+      items: Array<{
+        teacherUserId: string;
+        activeAllocations: number;
+        sectionCount: number;
+        subjectCount: number;
+      }>;
+    };
+    const row = workloadBody.items.find((w) => w.teacherUserId === teacherAId);
     expect(row).toBeDefined();
-    expect(row.activeAllocations).toBe(1);
-    expect(row.sectionCount).toBe(1);
-    expect(row.subjectCount).toBe(1);
+    expect(row?.activeAllocations).toBe(1);
+    expect(row?.sectionCount).toBe(1);
+    expect(row?.subjectCount).toBe(1);
 
     const history = await request(app)
       .get('/api/v1/faculty/allocations/history')
       .set('Authorization', `Bearer ${adminAToken}`);
     expect(history.status).toBe(200);
-    expect(history.body.items.length).toBeGreaterThanOrEqual(1);
+    expect((history.body as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(1);
   });
 });

@@ -1,4 +1,4 @@
-import type { PrismaClient } from '../../generated/prisma/client.js';
+import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import {
   GuardianLinkStatus,
   RoleCode,
@@ -95,7 +95,7 @@ function computeStreakDays(dates: Date[]): number {
   if (dates.length === 0) return 0;
   const uniqueDays = new Set(
     dates.map((d) => {
-      const y = d.getFullYear();
+      const y = String(d.getFullYear());
       const m = String(d.getMonth() + 1).padStart(2, '0');
       const day = String(d.getDate()).padStart(2, '0');
       return `${y}-${m}-${day}`;
@@ -104,12 +104,12 @@ function computeStreakDays(dates: Date[]): number {
   let streak = 0;
   const cursor = new Date();
   // Allow streak to continue if user watched today or yesterday
-  const todayKey = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+  const todayKey = `${String(cursor.getFullYear())}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
   if (!uniqueDays.has(todayKey)) {
     cursor.setDate(cursor.getDate() - 1);
   }
-  while (true) {
-    const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+  for (;;) {
+    const key = `${String(cursor.getFullYear())}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
     if (!uniqueDays.has(key)) break;
     streak += 1;
     cursor.setDate(cursor.getDate() - 1);
@@ -399,8 +399,8 @@ export class VideoLearningService {
           keyConcepts: input.keyConcepts ?? [],
           formulas: input.formulas ?? [],
           summary: input.summary ?? '',
-          markersJson: (input.markers ?? []) as unknown as object,
-          resourcesJson: (input.resources ?? []) as unknown as object,
+          markersJson: (input.markers ?? []) as unknown as Prisma.InputJsonValue,
+          resourcesJson: (input.resources ?? []) as unknown as Prisma.InputJsonValue,
           sectionIds: input.sectionIds ?? [],
         },
       });
@@ -471,8 +471,12 @@ export class VideoLearningService {
           ...(input.keyConcepts !== undefined ? { keyConcepts: input.keyConcepts } : {}),
           ...(input.formulas !== undefined ? { formulas: input.formulas } : {}),
           ...(input.summary !== undefined ? { summary: input.summary } : {}),
-          ...(input.markers !== undefined ? { markersJson: input.markers as unknown as object } : {}),
-          ...(input.resources !== undefined ? { resourcesJson: input.resources as unknown as object } : {}),
+          ...(input.markers !== undefined
+            ? { markersJson: input.markers as unknown as Prisma.InputJsonValue }
+            : {}),
+          ...(input.resources !== undefined
+            ? { resourcesJson: input.resources as unknown as Prisma.InputJsonValue }
+            : {}),
           ...(input.sectionIds !== undefined ? { sectionIds: input.sectionIds } : {}),
         },
       });
@@ -525,7 +529,7 @@ export class VideoLearningService {
     if (!isStaff(auth, schoolId)) {
       throw new ForbiddenError('Not authorized to upload video content');
     }
-    if (!buffer || buffer.length === 0) {
+    if (buffer.length === 0) {
       throw new BadRequestError('Empty file upload');
     }
     if (mimeType !== 'video/mp4') {
@@ -586,7 +590,7 @@ export class VideoLearningService {
     const watchedSeconds = Math.max(existing?.watchedSeconds ?? 0, Math.round(input.watchedSeconds));
     const completionPercent = Math.min(100, Math.round((watchedSeconds / totalDuration) * 100));
     const meetsThreshold = completionPercent >= lecture.completionThresholdPercent;
-    const isCompleted = Boolean(existing?.isCompleted || meetsThreshold);
+    const isCompleted = existing?.isCompleted ?? meetsThreshold;
     const now = new Date();
 
     const progress = await this.prisma.videoProgress.upsert({

@@ -2,7 +2,7 @@ import express, { Router, type Request } from 'express';
 import { z } from 'zod';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import { VideoLectureStatus } from '../../generated/prisma/client.js';
-import { createRequireAuth } from '../../shared/auth/middleware.js';
+import { createRequireAuth, getAuth } from '../../shared/auth/middleware.js';
 import type { Env } from '../../shared/config/env.js';
 import { BadRequestError } from '../../shared/errors/app-error.js';
 import type { StorageAdapter } from '../../shared/storage/storage.js';
@@ -29,9 +29,9 @@ const resourceSchema = z.object({
 });
 
 const createLectureSchema = z.object({
-  schoolId: z.string().uuid().optional(),
-  courseId: z.string().uuid().optional(),
-  subjectId: z.string().uuid().optional(),
+  schoolId: z.uuid().optional(),
+  courseId: z.uuid().optional(),
+  subjectId: z.uuid().optional(),
   unitTitle: z.string().max(160).optional(),
   chapterOrder: z.number().int().min(1).optional(),
   chapterTitle: z.string().max(200).optional(),
@@ -44,14 +44,14 @@ const createLectureSchema = z.object({
   durationSeconds: z.number().int().min(0).optional(),
   completionThresholdPercent: z.number().int().min(10).max(100).optional(),
   displayOrder: z.number().int().min(1).optional(),
-  status: z.nativeEnum(VideoLectureStatus).optional(),
+  status: z.enum(VideoLectureStatus).optional(),
   scheduledAt: z.string().optional(),
   keyConcepts: z.array(z.string().max(240)).optional(),
   formulas: z.array(z.string().max(240)).optional(),
   summary: z.string().max(4000).optional(),
   markers: z.array(markerSchema).optional(),
   resources: z.array(resourceSchema).optional(),
-  sectionIds: z.array(z.string().uuid()).optional(),
+  sectionIds: z.array(z.uuid()).optional(),
 });
 
 const updateLectureSchema = createLectureSchema.partial();
@@ -84,18 +84,18 @@ export function createVideoLearningRouter(
   router.use(requireAuth);
 
   router.get('/dashboard', async (req, res) => {
-    res.status(200).json(await service.getStudentDashboard(req.auth!));
+    res.status(200).json(await service.getStudentDashboard(getAuth(req)));
   });
 
   router.get('/admin/overview', async (req, res) => {
     const schoolId = typeof req.query['schoolId'] === 'string' ? req.query['schoolId'] : undefined;
-    res.status(200).json(await service.getAdminOverview(req.auth!, schoolId));
+    res.status(200).json(await service.getAdminOverview(getAuth(req), schoolId));
   });
 
   router.get('/parent/:studentUserId/summary', async (req, res) => {
     const studentUserId = req.params['studentUserId'];
     if (!studentUserId) throw new BadRequestError('studentUserId is required');
-    res.status(200).json(await service.getParentChildSummary(req.auth!, studentUserId));
+    res.status(200).json(await service.getParentChildSummary(getAuth(req), studentUserId));
   });
 
   router.get('/lectures', async (req, res) => {
@@ -105,7 +105,7 @@ export function createVideoLearningRouter(
         ? (statusRaw as VideoLectureStatus)
         : undefined;
     res.status(200).json(
-      await service.listLectures(req.auth!, {
+      await service.listLectures(getAuth(req), {
         schoolId: typeof req.query['schoolId'] === 'string' ? req.query['schoolId'] : undefined,
         courseId: typeof req.query['courseId'] === 'string' ? req.query['courseId'] : undefined,
         subjectId: typeof req.query['subjectId'] === 'string' ? req.query['subjectId'] : undefined,
@@ -120,19 +120,19 @@ export function createVideoLearningRouter(
     if (!parsed.success) {
       throw new BadRequestError('Invalid lecture payload', { issues: parsed.error.issues });
     }
-    res.status(201).json(await service.createLecture(req.auth!, parsed.data, getMeta(req)));
+    res.status(201).json(await service.createLecture(getAuth(req), parsed.data, getMeta(req)));
   });
 
   router.post('/lectures/reorder', async (req, res) => {
-    const parsed = z.object({ orderedIds: z.array(z.string().uuid()).min(1) }).safeParse(req.body);
+    const parsed = z.object({ orderedIds: z.array(z.uuid()).min(1) }).safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('orderedIds array is required');
-    res.status(200).json(await service.reorderLectures(req.auth!, parsed.data.orderedIds));
+    res.status(200).json(await service.reorderLectures(getAuth(req), parsed.data.orderedIds));
   });
 
   router.get('/lectures/:id', async (req, res) => {
     const id = req.params['id'];
     if (!id) throw new BadRequestError('lecture id is required');
-    res.status(200).json(await service.getLectureDetail(req.auth!, id));
+    res.status(200).json(await service.getLectureDetail(getAuth(req), id));
   });
 
   router.patch('/lectures/:id', async (req, res) => {
@@ -142,7 +142,7 @@ export function createVideoLearningRouter(
     if (!parsed.success) {
       throw new BadRequestError('Invalid lecture update payload', { issues: parsed.error.issues });
     }
-    res.status(200).json(await service.updateLecture(req.auth!, id, parsed.data, getMeta(req)));
+    res.status(200).json(await service.updateLecture(getAuth(req), id, parsed.data, getMeta(req)));
   });
 
   router.post(
@@ -153,7 +153,7 @@ export function createVideoLearningRouter(
       if (!id) throw new BadRequestError('lecture id is required');
       const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
       const mimeType = req.header('content-type')?.split(';')[0]?.trim() || 'video/mp4';
-      res.status(200).json(await service.uploadVideoFile(req.auth!, id, mimeType === 'application/octet-stream' ? 'video/mp4' : mimeType, body));
+      res.status(200).json(await service.uploadVideoFile(getAuth(req), id, mimeType === 'application/octet-stream' ? 'video/mp4' : mimeType, body));
     },
   );
 
@@ -161,7 +161,7 @@ export function createVideoLearningRouter(
   router.get('/stream/:id', async (req, res) => {
     const id = req.params['id'];
     if (!id) throw new BadRequestError('lecture id is required');
-    const { data, mimeType } = await service.getStreamBuffer(req.auth!, id);
+    const { data, mimeType } = await service.getStreamBuffer(getAuth(req), id);
     const total = data.length;
     const range = req.headers.range;
     res.setHeader('Content-Type', mimeType);
@@ -175,7 +175,7 @@ export function createVideoLearningRouter(
       const chunkEnd = Math.max(chunkStart, Math.min(end, total - 1));
       const chunk = data.subarray(chunkStart, chunkEnd + 1);
       res.status(206);
-      res.setHeader('Content-Range', `bytes ${chunkStart}-${chunkEnd}/${total}`);
+      res.setHeader('Content-Range', `bytes ${String(chunkStart)}-${String(chunkEnd)}/${String(total)}`);
       res.setHeader('Content-Length', chunk.length);
       res.send(chunk);
       return;
@@ -189,7 +189,7 @@ export function createVideoLearningRouter(
     if (!id) throw new BadRequestError('lecture id is required');
     const parsed = progressSchema.safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid progress payload');
-    res.status(200).json(await service.saveProgress(req.auth!, id, parsed.data));
+    res.status(200).json(await service.saveProgress(getAuth(req), id, parsed.data));
   });
 
   router.post('/lectures/:id/questions', async (req, res) => {
@@ -197,7 +197,7 @@ export function createVideoLearningRouter(
     if (!id) throw new BadRequestError('lecture id is required');
     const parsed = questionSchema.safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid question payload', { issues: parsed.error.issues });
-    res.status(201).json(await service.addQuestion(req.auth!, id, parsed.data));
+    res.status(201).json(await service.addQuestion(getAuth(req), id, parsed.data));
   });
 
   router.post('/lectures/:id/questions/:questionId/answer', async (req, res) => {
@@ -206,13 +206,13 @@ export function createVideoLearningRouter(
     if (!id || !questionId) throw new BadRequestError('lecture id and questionId are required');
     const parsed = z.object({ selectedIndex: z.number().int().min(0) }).safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('selectedIndex is required');
-    res.status(200).json(await service.answerQuestion(req.auth!, id, questionId, parsed.data.selectedIndex));
+    res.status(200).json(await service.answerQuestion(getAuth(req), id, questionId, parsed.data.selectedIndex));
   });
 
   router.delete('/questions/:questionId', async (req, res) => {
     const questionId = req.params['questionId'];
     if (!questionId) throw new BadRequestError('questionId is required');
-    res.status(200).json(await service.deleteQuestion(req.auth!, questionId));
+    res.status(200).json(await service.deleteQuestion(getAuth(req), questionId));
   });
 
   router.post('/lectures/:id/bookmarks', async (req, res) => {
@@ -220,13 +220,13 @@ export function createVideoLearningRouter(
     if (!id) throw new BadRequestError('lecture id is required');
     const parsed = z.object({ timestampSeconds: z.number().min(0), label: z.string().min(1).max(160) }).safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid bookmark payload');
-    res.status(201).json(await service.addBookmark(req.auth!, id, parsed.data.timestampSeconds, parsed.data.label));
+    res.status(201).json(await service.addBookmark(getAuth(req), id, parsed.data.timestampSeconds, parsed.data.label));
   });
 
   router.delete('/bookmarks/:bookmarkId', async (req, res) => {
     const bookmarkId = req.params['bookmarkId'];
     if (!bookmarkId) throw new BadRequestError('bookmarkId is required');
-    res.status(200).json(await service.deleteBookmark(req.auth!, bookmarkId));
+    res.status(200).json(await service.deleteBookmark(getAuth(req), bookmarkId));
   });
 
   router.post('/lectures/:id/notes', async (req, res) => {
@@ -234,13 +234,13 @@ export function createVideoLearningRouter(
     if (!id) throw new BadRequestError('lecture id is required');
     const parsed = z.object({ timestampSeconds: z.number().min(0).default(0), content: z.string().min(1).max(2000) }).safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid note payload');
-    res.status(201).json(await service.addNote(req.auth!, id, parsed.data.timestampSeconds, parsed.data.content));
+    res.status(201).json(await service.addNote(getAuth(req), id, parsed.data.timestampSeconds, parsed.data.content));
   });
 
   router.delete('/notes/:noteId', async (req, res) => {
     const noteId = req.params['noteId'];
     if (!noteId) throw new BadRequestError('noteId is required');
-    res.status(200).json(await service.deleteNote(req.auth!, noteId));
+    res.status(200).json(await service.deleteNote(getAuth(req), noteId));
   });
 
   router.post('/lectures/:id/doubts', async (req, res) => {
@@ -248,7 +248,7 @@ export function createVideoLearningRouter(
     if (!id) throw new BadRequestError('lecture id is required');
     const parsed = z.object({ timestampSeconds: z.number().min(0).default(0), question: z.string().min(3).max(1500) }).safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid doubt payload');
-    res.status(201).json(await service.askDoubt(req.auth!, id, parsed.data.timestampSeconds, parsed.data.question));
+    res.status(201).json(await service.askDoubt(getAuth(req), id, parsed.data.timestampSeconds, parsed.data.question));
   });
 
   router.post('/doubts/:doubtId/answer', async (req, res) => {
@@ -256,7 +256,7 @@ export function createVideoLearningRouter(
     if (!doubtId) throw new BadRequestError('doubtId is required');
     const parsed = z.object({ answer: z.string().min(1).max(2000) }).safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('answer is required');
-    res.status(200).json(await service.answerDoubt(req.auth!, doubtId, parsed.data.answer));
+    res.status(200).json(await service.answerDoubt(getAuth(req), doubtId, parsed.data.answer));
   });
 
   return router;

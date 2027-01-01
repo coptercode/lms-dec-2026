@@ -7,7 +7,7 @@ import {
   type PrismaClient,
 } from '../../generated/prisma/client.js';
 import { checkContentSafety, stripPiiForAI } from '../../shared/ai/ai-providers.js';
-import type { AuthContext } from '../../shared/auth/middleware.js';
+import { getAuth, type AuthContext } from '../../shared/auth/middleware.js';
 import { BadRequestError, ForbiddenError } from '../../shared/errors/app-error.js';
 import { assertSubjectAllowedForGrade, GRADE_SUBJECT_RULES, type GradeLevel } from '../subjects/grade-subjects.service.js';
 
@@ -27,8 +27,8 @@ const ChatBodySchema = z.object({
   mode: TutorModeSchema.default('TEACHER'),
   question: z.string().min(2).max(3000),
   topicTitle: z.string().max(200).optional(),
-  lectureId: z.string().uuid().optional(),
-  materialId: z.string().uuid().optional(),
+  lectureId: z.uuid().optional(),
+  materialId: z.uuid().optional(),
 });
 
 const SaveNoteSchema = z.object({
@@ -72,7 +72,7 @@ function extractKeywords(text: string): string[] {
 }
 
 function formatModeHeader(mode: TutorMode, subjectName: string, gradeLevel: number | null): string {
-  const gradeLabel = gradeLevel ? `Grade ${gradeLevel} ` : '';
+  const gradeLabel = gradeLevel ? `Grade ${String(gradeLevel)} ` : '';
   switch (mode) {
     case 'TEACHER':
       return `### Teacher Explanation — ${gradeLabel}${subjectName}`;
@@ -95,7 +95,7 @@ export function createTutorAssistantRouter(prisma: PrismaClient): Router {
   // Returns real student context: enrolled grade, allowed subjects, weak topics, lectures, materials
   router.get('/context', async (req: Request, res, next) => {
     try {
-      const auth = req.auth!;
+      const auth = getAuth(req);
       const schoolId = getSchoolId(auth);
 
       const enrolment = await prisma.enrolment.findFirst({
@@ -175,7 +175,7 @@ export function createTutorAssistantRouter(prisma: PrismaClient): Router {
   // Grounded AI Tutor chat using real LMS records (VideoLecture, StudyMaterial, ExamQuestionItem)
   router.post('/chat', async (req: Request, res, next) => {
     try {
-      const auth = req.auth!;
+      const auth = getAuth(req);
       const schoolId = getSchoolId(auth);
       const parsed = ChatBodySchema.safeParse(req.body);
       if (!parsed.success) {
@@ -319,7 +319,7 @@ export function createTutorAssistantRouter(prisma: PrismaClient): Router {
           sourceType: 'STUDY_MATERIAL' as const,
           id: m.id,
           title: m.title,
-          subtitle: `${m.category.replace(/_/g, ' ')} · ${m.chapterTitle} (${m.pageCount}p)`,
+          subtitle: `${m.category.replace(/_/g, ' ')} · ${m.chapterTitle} (${String(m.pageCount)}p)`,
           href: '/library',
         })),
         ...matchedQuestions.map((q) => ({
@@ -335,8 +335,9 @@ export function createTutorAssistantRouter(prisma: PrismaClient): Router {
       const lines: string[] = [formatModeHeader(mode, subjectName, gradeLevel), ''];
       const hasSources = sources.length > 0;
 
-      if (matchedLectures.length > 0) {
-        const l = matchedLectures[0]!;
+      const firstLecture = matchedLectures[0];
+      if (firstLecture) {
+        const l = firstLecture;
         lines.push(`**From your Video Lecture — "${l.title}" (${l.chapterTitle}):**`);
         if (l.summary) lines.push(l.summary);
         if (l.keyConcepts.length > 0) {
@@ -348,9 +349,10 @@ export function createTutorAssistantRouter(prisma: PrismaClient): Router {
         lines.push('');
       }
 
-      if (matchedMaterials.length > 0) {
-        const m = matchedMaterials[0]!;
-        const excerpt = (m.textContent || m.description || '').slice(0, 500).trim();
+      const firstMaterial = matchedMaterials[0];
+      if (firstMaterial) {
+        const m = firstMaterial;
+        const excerpt = (m.textContent || m.description).slice(0, 500).trim();
         lines.push(`**From your Study Library — "${m.title}" (${m.chapterTitle}):**`);
         lines.push(excerpt || 'Open this material in the Digital Library to read the full content.');
         lines.push('');
@@ -369,7 +371,7 @@ export function createTutorAssistantRouter(prisma: PrismaClient): Router {
       } else if (mode === 'QUIZ_MASTER' && matchedQuestions.length > 0) {
         lines.push('**Try this Question Bank practice question:**');
         matchedQuestions.forEach((q, idx) => {
-          lines.push(`${idx + 1}. **${q.questionText}** *(${q.difficulty})*`);
+          lines.push(`${String(idx + 1)}. **${q.questionText}** *(${q.difficulty})*`);
           const opts = (q.optionsJson as string[] | null) ?? [];
           if (opts.length > 0) {
             opts.forEach((o, oi) => lines.push(`   - ${String.fromCharCode(65 + oi)}) ${o}`));
@@ -428,7 +430,7 @@ export function createTutorAssistantRouter(prisma: PrismaClient): Router {
   // Personalized Study Plan derived from real LMS deadlines, exams, and weak topics
   router.get('/study-plan', async (req: Request, res, next) => {
     try {
-      const auth = req.auth!;
+      const auth = getAuth(req);
       const schoolId = getSchoolId(auth);
 
       const [exams, tasks, sessions] = await Promise.all([
@@ -463,13 +465,13 @@ export function createTutorAssistantRouter(prisma: PrismaClient): Router {
         ...tasks.map((t) => ({
           kind: 'TASK' as const,
           title: t.title,
-          meta: `Due ${t.dueAt ? new Date(t.dueAt).toLocaleDateString() : 'Soon'} · ${t.estimatedMinutes} min`,
+          meta: `Due ${t.dueAt ? new Date(t.dueAt).toLocaleDateString() : 'Soon'} · ${String(t.estimatedMinutes)} min`,
           href: t.taskType === 'ASSIGNMENT' ? '/student/assignments' : '/courses',
         })),
         ...exams.map((ex) => ({
           kind: 'EXAM' as const,
           title: `Prepare for: ${ex.title}`,
-          meta: `${ex.subjectName} · ${ex.durationMinutes} min${ex.scheduledStartAt ? ` · ${new Date(ex.scheduledStartAt).toLocaleDateString()}` : ''}`,
+          meta: `${ex.subjectName} · ${String(ex.durationMinutes)} min${ex.scheduledStartAt ? ` · ${new Date(ex.scheduledStartAt).toLocaleDateString()}` : ''}`,
           href: '/exams',
         })),
       ];
@@ -483,7 +485,7 @@ export function createTutorAssistantRouter(prisma: PrismaClient): Router {
   // Save AI-generated notes privately to the student's PersonalStudyNote library
   router.post('/save-note', async (req: Request, res, next) => {
     try {
-      const auth = req.auth!;
+      const auth = getAuth(req);
       const schoolId = getSchoolId(auth);
       const parsed = SaveNoteSchema.safeParse(req.body);
       if (!parsed.success) throw new BadRequestError('Invalid note payload', { issues: parsed.error.issues });

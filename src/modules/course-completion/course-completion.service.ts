@@ -186,7 +186,7 @@ export class CourseCompletionService {
     const certNumber =
       existing?.certificateNumber ??
       (isCompleted
-        ? `CERT-${now.getFullYear()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`
+        ? `CERT-${String(now.getFullYear())}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`
         : null);
 
     return this.prisma.courseCompletionRecord.upsert({
@@ -616,7 +616,9 @@ export class CourseCompletionService {
       const doc = new PDFDocument({ size: 'A4', margin: 50 });
       const chunks: Buffer[] = [];
       doc.on('data', (c: Buffer) => chunks.push(c));
-      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('end', () => {
+        resolve(Buffer.concat(chunks));
+      });
       doc.on('error', reject);
 
       doc.fontSize(12).fillColor('#64748b').text(school?.name ?? 'LMS Academy', { align: 'center' });
@@ -637,13 +639,13 @@ export class CourseCompletionService {
           if (t.chapterOrder !== lastChapter) {
             lastChapter = t.chapterOrder;
             doc.moveDown(0.8);
-            doc.fontSize(14).fillColor('#3730a3').text(`Chapter ${t.chapterOrder}: ${t.chapterTitle}`);
+            doc.fontSize(14).fillColor('#3730a3').text(`Chapter ${String(t.chapterOrder)}: ${t.chapterTitle}`);
             doc.moveDown(0.3);
           }
           doc
             .fontSize(11)
             .fillColor('#0f172a')
-            .text(`${t.taskOrder}. ${t.title}  [${t.taskType.replace(/_/g, ' ')} • ${t.isMandatory ? 'Mandatory' : 'Optional'} • ${t.estimatedMinutes} min]`);
+            .text(`${String(t.taskOrder)}. ${t.title}  [${t.taskType.replace(/_/g, ' ')} • ${t.isMandatory ? 'Mandatory' : 'Optional'} • ${String(t.estimatedMinutes)} min]`);
           if (t.description) {
             doc.fontSize(10).fillColor('#475569').text(`    ${t.description}`);
           }
@@ -677,7 +679,9 @@ export class CourseCompletionService {
       const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 50 });
       const chunks: Buffer[] = [];
       doc.on('data', (c: Buffer) => chunks.push(c));
-      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('end', () => {
+        resolve(Buffer.concat(chunks));
+      });
       doc.on('error', reject);
 
       doc.rect(24, 24, doc.page.width - 48, doc.page.height - 48).lineWidth(3).stroke('#3730a3');
@@ -700,7 +704,7 @@ export class CourseCompletionService {
         .fontSize(11)
         .fillColor('#64748b')
         .text(
-          `Completed on: ${(completion.completedAt ?? new Date()).toLocaleDateString()}   |   Certificate ID: ${completion.certificateNumber}`,
+          `Completed on: ${(completion.completedAt ?? new Date()).toLocaleDateString()}   |   Certificate ID: ${completion.certificateNumber ?? ''}`,
           { align: 'center' },
         );
 

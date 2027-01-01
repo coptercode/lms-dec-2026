@@ -3,7 +3,7 @@ import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import { EmploymentStatus, InvitationStatus, RoleCode } from '../../generated/prisma/client.js';
-import { createRequireAuth } from '../../shared/auth/middleware.js';
+import { createRequireAuth, getAuth } from '../../shared/auth/middleware.js';
 import type { Env } from '../../shared/config/env.js';
 import { BadRequestError, ForbiddenError } from '../../shared/errors/app-error.js';
 import type { AuthMessageSender } from '../../shared/notifications/auth-message-sender.js';
@@ -19,44 +19,44 @@ function getMeta(req: Request): RequestMeta {
 }
 
 const inviteFacultySchema = z.object({
-  schoolId: z.string().uuid().optional(),
-  email: z.string().email(),
+  schoolId: z.uuid().optional(),
+  email: z.email(),
   fullName: z.string().min(2).max(160),
   phone: z.string().max(40).optional(),
   employeeId: z.string().max(80).optional(),
-  departmentId: z.string().uuid().optional(),
+  departmentId: z.uuid().optional(),
   designation: z.string().max(120).optional(),
   qualification: z.string().max(160).optional(),
   specialization: z.string().max(160).optional(),
   experienceYears: z.number().int().min(0).max(80).optional(),
-  preferredCourseIds: z.array(z.string().uuid()).optional(),
-  subjectIds: z.array(z.string().uuid()).optional(),
-  academicYearId: z.string().uuid().optional(),
-  campusId: z.string().uuid().optional(),
-  employmentStatus: z.nativeEnum(EmploymentStatus).optional(),
+  preferredCourseIds: z.array(z.uuid()).optional(),
+  subjectIds: z.array(z.uuid()).optional(),
+  academicYearId: z.uuid().optional(),
+  campusId: z.uuid().optional(),
+  employmentStatus: z.enum(EmploymentStatus).optional(),
   expiresInHours: z.number().int().min(1).max(720).optional(),
 });
 
 const inviteStudentSchema = z.object({
-  schoolId: z.string().uuid().optional(),
-  email: z.string().email(),
+  schoolId: z.uuid().optional(),
+  email: z.email(),
   fullName: z.string().min(2).max(160),
   phone: z.string().max(40).optional(),
   registrationId: z.string().max(80).optional(),
-  academicYearId: z.string().uuid(),
-  sectionId: z.string().uuid(),
-  courseId: z.string().uuid().optional(),
-  boardId: z.string().uuid().optional(),
-  classId: z.string().uuid().optional(),
-  streamId: z.string().uuid().optional(),
-  subjectIds: z.array(z.string().uuid()).min(1),
+  academicYearId: z.uuid(),
+  sectionId: z.uuid(),
+  courseId: z.uuid().optional(),
+  boardId: z.uuid().optional(),
+  classId: z.uuid().optional(),
+  streamId: z.uuid().optional(),
+  subjectIds: z.array(z.uuid()).min(1),
   expiresInHours: z.number().int().min(1).max(720).optional(),
 });
 
 const inviteParentSchema = z.object({
-  schoolId: z.string().uuid().optional(),
-  studentUserId: z.string().uuid(),
-  email: z.string().email(),
+  schoolId: z.uuid().optional(),
+  studentUserId: z.uuid(),
+  email: z.email(),
   fullName: z.string().min(2).max(160),
   phone: z.string().max(40).optional(),
   relationship: z.string().min(2).max(60),
@@ -144,19 +144,19 @@ export function createInvitationsRouter(
   router.use(requireAuth);
 
   router.get('/faculty/options', async (req, res) => {
-    const result = await service.listFacultyOptions(req.auth!);
+    const result = await service.listFacultyOptions(getAuth(req));
     res.status(200).json(result);
   });
 
   router.get('/faculty/students', async (req, res) => {
     const schoolId = typeof req.query['schoolId'] === 'string' ? req.query['schoolId'] : undefined;
-    const result = await service.listFacultyStudents(req.auth!, schoolId);
+    const result = await service.listFacultyStudents(getAuth(req), schoolId);
     res.status(200).json(result);
   });
 
   router.get('/parent-links', async (req, res) => {
     const schoolId = typeof req.query['schoolId'] === 'string' ? req.query['schoolId'] : undefined;
-    const result = await service.listParentLinks(req.auth!, schoolId);
+    const result = await service.listParentLinks(getAuth(req), schoolId);
     res.status(200).json(result);
   });
 
@@ -165,7 +165,7 @@ export function createInvitationsRouter(
     if (!parsed.success) {
       throw new BadRequestError('Invalid faculty invitation payload', { issues: parsed.error.issues });
     }
-    const result = await service.inviteFaculty(req.auth!, parsed.data, getMeta(req));
+    const result = await service.inviteFaculty(getAuth(req), parsed.data, getMeta(req));
     res.status(201).json(result);
   });
 
@@ -174,7 +174,7 @@ export function createInvitationsRouter(
     if (!parsed.success) {
       throw new BadRequestError('Invalid student invitation payload', { issues: parsed.error.issues });
     }
-    const result = await service.inviteStudent(req.auth!, parsed.data, getMeta(req));
+    const result = await service.inviteStudent(getAuth(req), parsed.data, getMeta(req));
     res.status(201).json(result);
   });
 
@@ -183,7 +183,7 @@ export function createInvitationsRouter(
     if (!parsed.success) {
       throw new BadRequestError('Invalid parent invitation payload', { issues: parsed.error.issues });
     }
-    const result = await service.inviteParent(req.auth!, parsed.data, getMeta(req));
+    const result = await service.inviteParent(getAuth(req), parsed.data, getMeta(req));
     res.status(201).json(result);
   });
 
@@ -192,12 +192,12 @@ export function createInvitationsRouter(
     if (!parsed.success) {
       throw new BadRequestError('Invalid bulk student invitation payload', { issues: parsed.error.issues });
     }
-    const result = await service.bulkInviteStudents(req.auth!, parsed.data.invitations, getMeta(req));
+    const result = await service.bulkInviteStudents(getAuth(req), parsed.data.invitations, getMeta(req));
     res.status(200).json(result);
   });
 
   router.post('/expire-stale', async (req, res) => {
-    const auth = req.auth!;
+    const auth = getAuth(req);
     const schoolId = isSuperAdmin(auth) ? undefined : auth.schoolId ?? undefined;
     if (!isSuperAdmin(auth) && (!schoolId || !isSchoolAdminFor(auth, schoolId))) {
       throw new ForbiddenError('Only school administrators or platform super admins can expire stale invitations');
@@ -223,7 +223,7 @@ export function createInvitationsRouter(
         ? (roleRaw as RoleCode)
         : undefined;
 
-    const result = await service.listInvitations(req.auth!, {
+    const result = await service.listInvitations(getAuth(req), {
       status,
       roleCode,
       sectionId,
@@ -237,7 +237,7 @@ export function createInvitationsRouter(
   router.post('/:id/resend', async (req, res) => {
     const id = req.params['id'];
     if (!id) throw new BadRequestError('Invitation id is required');
-    const result = await service.resendInvitation(req.auth!, id, getMeta(req));
+    const result = await service.resendInvitation(getAuth(req), id, getMeta(req));
     res.status(200).json(result);
   });
 
@@ -248,7 +248,7 @@ export function createInvitationsRouter(
     if (!parsed.success) {
       throw new BadRequestError('Invalid revoke payload', { issues: parsed.error.issues });
     }
-    const result = await service.revokeInvitation(req.auth!, id, parsed.data.reason, getMeta(req));
+    const result = await service.revokeInvitation(getAuth(req), id, parsed.data.reason, getMeta(req));
     res.status(200).json(result);
   });
 
@@ -259,7 +259,7 @@ export function createInvitationsRouter(
     if (!parsed.success) {
       throw new BadRequestError('Invalid cancel payload', { issues: parsed.error.issues });
     }
-    const result = await service.cancelInvitation(req.auth!, id, parsed.data.reason, getMeta(req));
+    const result = await service.cancelInvitation(getAuth(req), id, parsed.data.reason, getMeta(req));
     res.status(200).json(result);
   });
 

@@ -5,12 +5,11 @@ import { openApiRegistry } from '../../shared/openapi/registry.js';
 export const createLiveClassBodySchema = z.object({
   title: z.string().min(2).max(200),
   agenda: z.string().max(1000).optional(),
-  sectionId: z.string().uuid(),
-  subjectId: z.string().uuid(),
+  sectionId: z.uuid(),
+  subjectId: z.uuid(),
   scheduledStartAt: z.string(),
   scheduledEndAt: z.string(),
   meetingUrl: z
-    .string()
     .url('Enter a valid meeting URL (https://...)')
     .refine(
       (v) => v.startsWith('https://') || v.startsWith('http://'),
@@ -19,7 +18,7 @@ export const createLiveClassBodySchema = z.object({
 });
 
 export const updateLiveClassStatusBodySchema = z.object({
-  status: z.nativeEnum(LiveClassStatus),
+  status: z.enum(LiveClassStatus),
 });
 
 export type CreateLiveClassInput = z.infer<typeof createLiveClassBodySchema>;

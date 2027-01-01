@@ -282,7 +282,7 @@ export class LibraryService {
     if (!isStaff(auth, schoolId)) {
       throw new ForbiddenError('Not authorized to upload files');
     }
-    if (!buffer || buffer.length === 0) throw new BadRequestError('Empty file upload');
+    if (buffer.length === 0) throw new BadRequestError('Empty file upload');
     if (!['application/pdf', 'image/png', 'image/jpeg'].includes(mimeType)) {
       throw new BadRequestError('Allowed upload formats: PDF, PNG, JPEG');
     }
@@ -341,7 +341,7 @@ export class LibraryService {
 
     const readingSeconds = Math.max(existing?.readingSeconds ?? 0, Math.round(input.readingSeconds));
     const completionPercent = Math.min(100, Math.round((lastPage / totalPages) * 100));
-    const isCompleted = Boolean(existing?.isCompleted || completionPercent >= material.completionThresholdPercent);
+    const isCompleted = existing?.isCompleted ?? completionPercent >= material.completionThresholdPercent;
     const now = new Date();
 
     const progress = await this.prisma.materialReadingProgress.upsert({

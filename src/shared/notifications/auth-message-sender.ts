@@ -65,8 +65,8 @@ export class ResendAuthMessageSender implements AuthMessageSender {
     const baseUrl = this.frontendUrl.replace(/\/+$/, '');
     const expiresLabel = message.expiresAt.toUTCString();
 
-    let subject = 'LMS Notification';
-    let html = '';
+    let subject: string;
+    let html: string;
 
     if (message.purpose === 'INVITE') {
       const acceptUrl = `${baseUrl}/accept-invite?token=${encodeURIComponent(message.token)}`;
@@ -134,7 +134,7 @@ export class ResendAuthMessageSender implements AuthMessageSender {
 
     if (!res.ok) {
       const errText = await res.text().catch(() => 'unknown error');
-      throw new Error(`Resend email delivery failed (${res.status}): ${errText}`);
+      throw new Error(`Resend email delivery failed (${String(res.status)}): ${errText}`);
     }
   }
 }

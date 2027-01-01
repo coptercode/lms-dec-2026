@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import type { PrismaClient } from '../../generated/prisma/client.js';
-import { createRequireAuth } from '../../shared/auth/middleware.js';
+import { createRequireAuth, getAuth } from '../../shared/auth/middleware.js';
 import type { Env } from '../../shared/config/env.js';
 import { BadRequestError } from '../../shared/errors/app-error.js';
 import {
@@ -16,11 +16,11 @@ export function createCalendarRouter(prisma: PrismaClient, env: Env): Router {
   router.use(requireAuth);
 
   router.get('/events', async (req: Request, res) => {
-    res.status(200).json(await service.listEvents(req.auth!));
+    res.status(200).json(await service.listEvents(getAuth(req)));
   });
 
   router.get('/live-classes', async (req: Request, res) => {
-    res.status(200).json(await service.listLiveClasses(req.auth!));
+    res.status(200).json(await service.listLiveClasses(getAuth(req)));
   });
 
   router.post('/live-classes', async (req: Request, res) => {
@@ -28,7 +28,7 @@ export function createCalendarRouter(prisma: PrismaClient, env: Env): Router {
     if (!parsed.success) {
       throw new BadRequestError('Invalid live class payload', { issues: parsed.error.issues });
     }
-    res.status(201).json(await service.createLiveClass(req.auth!, parsed.data));
+    res.status(201).json(await service.createLiveClass(getAuth(req), parsed.data));
   });
 
   router.patch('/live-classes/:id', async (req: Request, res) => {
@@ -37,7 +37,7 @@ export function createCalendarRouter(prisma: PrismaClient, env: Env): Router {
     if (!id) throw new BadRequestError('id is required');
     const parsed = updateLiveClassStatusBodySchema.safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid status');
-    res.status(200).json(await service.updateLiveClassStatus(req.auth!, id, parsed.data.status));
+    res.status(200).json(await service.updateLiveClassStatus(getAuth(req), id, parsed.data.status));
   });
 
   return router;

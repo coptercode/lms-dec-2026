@@ -1,5 +1,5 @@
 import PDFDocument from 'pdfkit';
-import type { PrismaClient } from '../../generated/prisma/client.js';
+import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import {
   ExamCategory,
   ExamDifficulty,
@@ -67,11 +67,13 @@ function answersMatch(expected: unknown, given: unknown): boolean {
   if (given === undefined || given === null || given === '') return false;
   if (Array.isArray(expected)) {
     if (!Array.isArray(given)) return false;
-    const a = [...expected].map(String).sort();
-    const b = [...given].map(String).sort();
+    const a = expected.map((v: unknown) => String(v)).sort();
+    const b = given.map((v: unknown) => String(v)).sort();
     return a.length === b.length && a.every((v, i) => v === b[i]);
   }
-  return String(expected).trim().toLowerCase() === String(given).trim().toLowerCase();
+  const toStr = (v: unknown): string =>
+    typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v);
+  return toStr(expected).trim().toLowerCase() === toStr(given).trim().toLowerCase();
 }
 
 export class ExaminationsService {
@@ -147,8 +149,8 @@ export class ExaminationsService {
         questionType: input.questionType,
         difficulty: input.difficulty ?? ExamDifficulty.MEDIUM,
         questionText: input.questionText.trim(),
-        optionsJson: (input.options ?? []) as unknown as object,
-        correctAnswerJson: input.correctAnswer as object,
+        optionsJson: input.options ?? [],
+        correctAnswerJson: input.correctAnswer as Prisma.InputJsonValue,
         explanation: input.explanation ?? '',
         marks: input.marks ?? 1,
         negativeMarks: input.negativeMarks ?? 0,
@@ -316,7 +318,7 @@ export class ExaminationsService {
       const candidates = pool.filter((q) => q.difficulty === diff);
       if (candidates.length < count) {
         throw new BadRequestError(
-          `Insufficient ${diff} questions in Question Bank for Grade ${input.gradeLevel} ${input.subjectName}: requested ${count}, available ${candidates.length}.`,
+          `Insufficient ${diff} questions in Question Bank for Grade ${String(input.gradeLevel)} ${input.subjectName}: requested ${String(count)}, available ${String(candidates.length)}.`,
           { code: 'INSUFFICIENT_QUESTIONS' },
         );
       }
@@ -400,7 +402,7 @@ export class ExaminationsService {
       where: { schoolId, examinationId: examId, studentUserId: auth.userId },
     });
     if (attemptCount >= exam.maxAttempts && !isStaff(auth, schoolId)) {
-      throw new ForbiddenError(`Maximum attempt limit (${exam.maxAttempts}) reached`, {
+      throw new ForbiddenError(`Maximum attempt limit (${String(exam.maxAttempts)}) reached`, {
         code: 'MAX_ATTEMPTS_REACHED',
       });
     }
@@ -489,8 +491,8 @@ export class ExaminationsService {
     const updated = await this.prisma.examSession.update({
       where: { id: sessionId },
       data: {
-        ...(input.answers !== undefined ? { answersJson: input.answers as object } : {}),
-        ...(input.reviewFlags !== undefined ? { reviewFlagsJson: input.reviewFlags as object } : {}),
+        ...(input.answers !== undefined ? { answersJson: input.answers as Prisma.InputJsonValue } : {}),
+        ...(input.reviewFlags !== undefined ? { reviewFlagsJson: input.reviewFlags } : {}),
         ...(input.tabSwitchIncrement ? { tabSwitchCount: { increment: input.tabSwitchIncrement } } : {}),
       },
     });
@@ -668,7 +670,9 @@ export class ExaminationsService {
       const doc = new PDFDocument({ size: 'A4', margin: 50 });
       const chunks: Buffer[] = [];
       doc.on('data', (c: Buffer) => chunks.push(c));
-      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('end', () => {
+        resolve(Buffer.concat(chunks));
+      });
       doc.on('error', reject);
 
       doc.fontSize(16).text(school?.name ?? 'LMS Academy', { align: 'center' });
@@ -676,7 +680,7 @@ export class ExaminationsService {
       doc.moveDown(0.3);
       doc
         .fontSize(11)
-        .text(`Grade ${exam.gradeLevel} | ${exam.subjectName} | Duration: ${exam.durationMinutes} min | Total Marks: ${exam.totalMarks}`, { align: 'center' });
+        .text(`Grade ${String(exam.gradeLevel)} | ${exam.subjectName} | Duration: ${String(exam.durationMinutes)} min | Total Marks: ${String(exam.totalMarks)}`, { align: 'center' });
       doc.moveDown(1);
       if (exam.instructions) {
         doc.fontSize(10).text(`Instructions: ${exam.instructions}`);
@@ -684,7 +688,7 @@ export class ExaminationsService {
       }
 
       questions.forEach((q, idx) => {
-        doc.fontSize(11).text(`${idx + 1}. ${q.questionText}  [${q.marks} mark(s)]`);
+        doc.fontSize(11).text(`${String(idx + 1)}. ${q.questionText}  [${String(q.marks)} mark(s)]`);
         const opts = (q.optionsJson as string[] | null) ?? [];
         opts.forEach((opt, oi) => {
           doc.fontSize(10).text(`    ${String.fromCharCode(65 + oi)}) ${opt}`);

@@ -181,3 +181,10 @@ export function createRequireRecentReauth(env: Env) {
     next();
   };
 }
+
+export function getAuth(req: Request): AuthContext {
+  if (!req.auth) {
+    throw new UnauthorizedError('Authentication required');
+  }
+  return req.auth;
+}

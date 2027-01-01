@@ -145,7 +145,7 @@ export function createSubjectsRouter(prisma: PrismaClient, env: Env) {
     try {
       const parsed = z
         .object({
-          schoolId: z.string().uuid().optional(),
+          schoolId: z.uuid().optional(),
           gradeLevel: z.number().int().min(9).max(12),
           subjectCode: z.string().min(2).max(60),
           subjectName: z.string().min(2).max(120),

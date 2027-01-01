@@ -33,7 +33,7 @@ const envSchema = z
     AUTH_MESSAGE_SENDER: z.enum(['mock', 'disabled', 'resend']).default('mock'),
     RESEND_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(3).default('LMS Platform <onboarding@resend.dev>'),
-    FRONTEND_URL: z.string().url().default('http://localhost:5173'),
+    FRONTEND_URL: z.url().default('http://localhost:5173'),
     STORAGE_ADAPTER: z.enum(['local']).default('local'),
     LOCAL_STORAGE_DIR: z.string().min(1).default('./storage'),
     STORAGE_SIGNING_SECRET: z

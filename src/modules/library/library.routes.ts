@@ -2,7 +2,7 @@ import express, { Router, type Request } from 'express';
 import { z } from 'zod';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import { StudyMaterialCategory } from '../../generated/prisma/client.js';
-import { createRequireAuth } from '../../shared/auth/middleware.js';
+import { createRequireAuth, getAuth } from '../../shared/auth/middleware.js';
 import type { Env } from '../../shared/config/env.js';
 import { BadRequestError } from '../../shared/errors/app-error.js';
 import type { StorageAdapter } from '../../shared/storage/storage.js';
@@ -17,8 +17,8 @@ function getMeta(req: Request): RequestMeta {
 }
 
 const createMaterialSchema = z.object({
-  schoolId: z.string().uuid().optional(),
-  courseId: z.string().uuid().nullable().optional(),
+  schoolId: z.uuid().optional(),
+  courseId: z.uuid().nullable().optional(),
   gradeLevel: z.number().int().min(9).max(12).nullable().optional(),
   subjectName: z.string().min(1).max(120),
   chapterOrder: z.number().int().min(1).optional(),
@@ -26,7 +26,7 @@ const createMaterialSchema = z.object({
   topicTitle: z.string().max(200).optional(),
   title: z.string().min(2).max(200),
   description: z.string().max(4000).optional(),
-  category: z.nativeEnum(StudyMaterialCategory).optional(),
+  category: z.enum(StudyMaterialCategory).optional(),
   author: z.string().max(160).nullable().optional(),
   publisher: z.string().max(160).nullable().optional(),
   edition: z.string().max(80).nullable().optional(),
@@ -52,13 +52,13 @@ export function createLibraryRouter(
 
   router.get('/admin/overview', async (req, res) => {
     const schoolId = typeof req.query['schoolId'] === 'string' ? req.query['schoolId'] : undefined;
-    res.status(200).json(await service.getAdminOverview(req.auth!, schoolId));
+    res.status(200).json(await service.getAdminOverview(getAuth(req), schoolId));
   });
 
   router.get('/parent/:studentUserId/summary', async (req, res) => {
     const studentUserId = req.params['studentUserId'];
     if (!studentUserId) throw new BadRequestError('studentUserId is required');
-    res.status(200).json(await service.getParentReadingSummary(req.auth!, studentUserId));
+    res.status(200).json(await service.getParentReadingSummary(getAuth(req), studentUserId));
   });
 
   router.get('/materials', async (req, res) => {
@@ -69,7 +69,7 @@ export function createLibraryRouter(
         ? (catRaw as StudyMaterialCategory)
         : undefined;
     res.status(200).json(
-      await service.listMaterials(req.auth!, {
+      await service.listMaterials(getAuth(req), {
         schoolId: typeof req.query['schoolId'] === 'string' ? req.query['schoolId'] : undefined,
         gradeLevel: gradeRaw && [9, 10, 11, 12].includes(gradeRaw) ? gradeRaw : undefined,
         subjectName: typeof req.query['subjectName'] === 'string' ? req.query['subjectName'] : undefined,
@@ -83,13 +83,13 @@ export function createLibraryRouter(
   router.post('/materials', async (req, res) => {
     const parsed = createMaterialSchema.safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid material payload', { issues: parsed.error.issues });
-    res.status(201).json(await service.createMaterial(req.auth!, parsed.data, getMeta(req)));
+    res.status(201).json(await service.createMaterial(getAuth(req), parsed.data, getMeta(req)));
   });
 
   router.get('/materials/:id', async (req, res) => {
     const id = req.params['id'];
     if (!id) throw new BadRequestError('id is required');
-    res.status(200).json(await service.getMaterialDetail(req.auth!, id));
+    res.status(200).json(await service.getMaterialDetail(getAuth(req), id));
   });
 
   router.patch('/materials/:id', async (req, res) => {
@@ -97,13 +97,13 @@ export function createLibraryRouter(
     if (!id) throw new BadRequestError('id is required');
     const parsed = createMaterialSchema.partial().safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid update payload');
-    res.status(200).json(await service.updateMaterial(req.auth!, id, parsed.data));
+    res.status(200).json(await service.updateMaterial(getAuth(req), id, parsed.data));
   });
 
   router.delete('/materials/:id', async (req, res) => {
     const id = req.params['id'];
     if (!id) throw new BadRequestError('id is required');
-    res.status(200).json(await service.deleteMaterial(req.auth!, id));
+    res.status(200).json(await service.deleteMaterial(getAuth(req), id));
   });
 
   router.post(
@@ -116,7 +116,7 @@ export function createLibraryRouter(
       const mimeType = req.header('content-type')?.split(';')[0]?.trim() || 'application/pdf';
       res.status(200).json(
         await service.uploadMaterialFile(
-          req.auth!,
+          getAuth(req),
           id,
           mimeType === 'application/octet-stream' ? 'application/pdf' : mimeType,
           body,
@@ -129,7 +129,7 @@ export function createLibraryRouter(
     const id = req.params['id'];
     if (!id) throw new BadRequestError('id is required');
     const download = req.query['download'] === '1';
-    const file = await service.getMaterialFile(req.auth!, id, download);
+    const file = await service.getMaterialFile(getAuth(req), id, download);
     res.setHeader('Content-Type', file.mimeType);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader(
@@ -150,7 +150,7 @@ export function createLibraryRouter(
       })
       .safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid progress payload');
-    res.status(200).json(await service.saveReadingProgress(req.auth!, id, parsed.data));
+    res.status(200).json(await service.saveReadingProgress(getAuth(req), id, parsed.data));
   });
 
   router.post('/materials/:id/bookmarks', async (req, res) => {
@@ -158,24 +158,24 @@ export function createLibraryRouter(
     if (!id) throw new BadRequestError('id is required');
     const parsed = z.object({ pageNumber: z.number().int().min(1), label: z.string().min(1).max(160) }).safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid bookmark payload');
-    res.status(201).json(await service.addBookmark(req.auth!, id, parsed.data.pageNumber, parsed.data.label));
+    res.status(201).json(await service.addBookmark(getAuth(req), id, parsed.data.pageNumber, parsed.data.label));
   });
 
   router.delete('/bookmarks/:bookmarkId', async (req, res) => {
     const bookmarkId = req.params['bookmarkId'];
     if (!bookmarkId) throw new BadRequestError('bookmarkId is required');
-    res.status(200).json(await service.deleteBookmark(req.auth!, bookmarkId));
+    res.status(200).json(await service.deleteBookmark(getAuth(req), bookmarkId));
   });
 
   router.get('/notes', async (req, res) => {
     const search = typeof req.query['search'] === 'string' ? req.query['search'] : undefined;
-    res.status(200).json(await service.listNotes(req.auth!, search));
+    res.status(200).json(await service.listNotes(getAuth(req), search));
   });
 
   router.post('/notes', async (req, res) => {
     const parsed = z
       .object({
-        materialId: z.string().uuid().optional(),
+        materialId: z.uuid().optional(),
         subjectName: z.string().max(120).optional(),
         chapterTitle: z.string().max(200).optional(),
         heading: z.string().min(1).max(200),
@@ -183,13 +183,13 @@ export function createLibraryRouter(
       })
       .safeParse(req.body);
     if (!parsed.success) throw new BadRequestError('Invalid note payload');
-    res.status(201).json(await service.createNote(req.auth!, parsed.data));
+    res.status(201).json(await service.createNote(getAuth(req), parsed.data));
   });
 
   router.delete('/notes/:noteId', async (req, res) => {
     const noteId = req.params['noteId'];
     if (!noteId) throw new BadRequestError('noteId is required');
-    res.status(200).json(await service.deleteNote(req.auth!, noteId));
+    res.status(200).json(await service.deleteNote(getAuth(req), noteId));
   });
 
   return router;
