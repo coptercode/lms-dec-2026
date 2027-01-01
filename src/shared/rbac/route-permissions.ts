@@ -19,6 +19,8 @@ export const ROUTE_PERMISSION_MANIFEST: ReadonlyArray<RoutePermissionEntry> = [
 
   // Auth & sessions (public / bearer / own session)
   { method: 'GET', path: '/api/v1/auth/csrf', allowed: 'Public (returns session-bound CSRF token when cookie session present)', provingTest: 'frontend-backend-prereq.test.ts' },
+  { method: 'GET', path: '/api/v1/auth/signup-options', allowed: 'Public (available signup options)', provingTest: 'identity.test.ts' },
+  { method: 'POST', path: '/api/v1/auth/register', allowed: 'Public (strict rate limit; self-registration)', provingTest: 'identity.test.ts' },
   { method: 'POST', path: '/api/v1/auth/login', allowed: 'Public (strict rate limit; checks Origin & sets HttpOnly cookies in cookie mode)', provingTest: 'identity-checklist.test.ts: item 7; frontend-backend-prereq.test.ts' },
   { method: 'POST', path: '/api/v1/auth/refresh', allowed: 'Valid rotating refresh token', provingTest: 'identity.test.ts: point 9 atomic rotation' },
   { method: 'POST', path: '/api/v1/auth/accept-invite', allowed: 'One-time invite token', provingTest: 'identity.test.ts: point 9 invite token' },
@@ -269,6 +271,13 @@ export const ROUTE_PERMISSION_MANIFEST: ReadonlyArray<RoutePermissionEntry> = [
   { method: 'POST', path: '/api/v1/billing/refunds/:id/decision', allowed: 'Platform SUPER_ADMIN + recent reauth (never self-approve)', provingTest: 'phase8b2-billing.test.ts' },
 
   // Teacher-created tenant-isolated subject management
+  { method: 'GET', path: '/api/v1/subjects/grade-rules', allowed: 'Authenticated (school-scoped grade subject rules)', provingTest: 'subject-management.test.ts' },
+  { method: 'GET', path: '/api/v1/subjects/grade-mappings', allowed: 'Authenticated (school-scoped grade subject mappings)', provingTest: 'subject-management.test.ts' },
+  { method: 'GET', path: '/api/v1/subjects/grade-mappings/stats', allowed: 'Own college TEACHER / COORDINATOR / SCHOOL_ADMIN or SUPER_ADMIN', provingTest: 'subject-management.test.ts' },
+  { method: 'POST', path: '/api/v1/subjects/grade-mappings/seed-defaults', allowed: 'Own college SCHOOL_ADMIN or SUPER_ADMIN', provingTest: 'subject-management.test.ts' },
+  { method: 'POST', path: '/api/v1/subjects/grade-mappings', allowed: 'Own college TEACHER / COORDINATOR / SCHOOL_ADMIN or SUPER_ADMIN', provingTest: 'subject-management.test.ts' },
+  { method: 'PATCH', path: '/api/v1/subjects/grade-mappings/:mappingId', allowed: 'Own college TEACHER / COORDINATOR / SCHOOL_ADMIN or SUPER_ADMIN', provingTest: 'subject-management.test.ts' },
+  { method: 'GET', path: '/api/v1/subjects/student/grade-subjects', allowed: 'Authenticated STUDENT (own grade & school)', provingTest: 'subject-management.test.ts' },
   { method: 'GET', path: '/api/v1/subjects/student/assigned', allowed: 'Authenticated student (own college, published, visible & assigned only)', provingTest: 'subject-management.test.ts' },
   { method: 'GET', path: '/api/v1/subjects/options/sections', allowed: 'Own college TEACHER / COORDINATOR / SCHOOL_ADMIN', provingTest: 'subject-management.test.ts' },
   { method: 'GET', path: '/api/v1/subjects/', allowed: 'Own college TEACHER / COORDINATOR / SCHOOL_ADMIN', provingTest: 'subject-management.test.ts' },
@@ -296,6 +305,10 @@ export const ROUTE_PERMISSION_MANIFEST: ReadonlyArray<RoutePermissionEntry> = [
   { method: 'POST', path: '/api/v1/invitations/:id/resend', allowed: 'Inviter TEACHER or own-school SCHOOL_ADMIN / SUPER_ADMIN', provingTest: 'invitations.test.ts' },
   { method: 'POST', path: '/api/v1/invitations/:id/revoke', allowed: 'Inviter TEACHER or own-school SCHOOL_ADMIN / SUPER_ADMIN', provingTest: 'invitations.test.ts' },
   { method: 'POST', path: '/api/v1/invitations/student/bulk', allowed: 'Allocated TEACHER (own active section+subjects) or SCHOOL_ADMIN / SUPER_ADMIN', provingTest: 'invitations.test.ts' },
+  { method: 'GET', path: '/api/v1/invitations/faculty/students', allowed: 'Authenticated TEACHER (own active section students) or SCHOOL_ADMIN / SUPER_ADMIN', provingTest: 'invitations.test.ts' },
+  { method: 'GET', path: '/api/v1/invitations/parent-links', allowed: 'Authenticated (school-scoped parent link invitations)', provingTest: 'invitations.test.ts' },
+  { method: 'POST', path: '/api/v1/invitations/parent', allowed: 'Allocated TEACHER or SCHOOL_ADMIN (own school) / SUPER_ADMIN', provingTest: 'invitations.test.ts' },
+  { method: 'POST', path: '/api/v1/invitations/:id/cancel', allowed: 'Inviter TEACHER or own-school SCHOOL_ADMIN / SUPER_ADMIN', provingTest: 'invitations.test.ts' },
   { method: 'POST', path: '/api/v1/invitations/expire-stale', allowed: 'SCHOOL_ADMIN (own school) or SUPER_ADMIN', provingTest: 'invitations.test.ts' },
 
   // Faculty Management, Departments, Courses, Expertise, Workload & Allocation History (Phase 3)
