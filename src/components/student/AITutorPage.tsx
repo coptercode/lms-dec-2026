@@ -52,7 +52,7 @@ const ACTION_RESPONSES: Record<string, string> = {
   'Quiz Me': 'Quick Check: If P = 12 Ω, Q = 24 Ω, and R = 15 Ω, what resistance S balances the bridge?',
   'Summarize': '• KCR: ΣI = 0 (charge conservation)\n• KVR: ΣΔV = 0 (energy conservation)\n• Balanced Bridge: P/Q = R/S (zero galvanometer current).',
   'Translate': 'தமிழ் மொழிபெயர்ப்பு: வீட்ஸ்டோன் சமனச்சுற்று சமநிலையில் இருக்கும்போது, கால்வனோமீட்டர் வழியே மின்னோட்டம் செல்லாது (Ig = 0). சமநிலை நிபந்தனை: P/Q = R/S.',
-  'Show Source': 'Grounded exclusively in TN State Board Class 12 Physics Volume-1, Chapter 2, Section 2.4.2 (Approved Textbook) and Verified Class Notes v2.1.',
+  'Show Source': 'Sample references include TN State Board Class 12 Physics Volume-1, Chapter 2, Section 2.4.2 (Approved Textbook) and Verified Class Notes v2.1.',
   'Give Example': 'Meter Bridge lab setup: if the balance point is at l = 40 cm, then R/S = 40/60 = 2/3, allowing precise determination of an unknown wire resistance.',
   'Create Practice': 'Practice Problem Generated:\nTwo resistors 6 Ω and 9 Ω occupy arms P and Q. If arm R is 8 Ω, compute arm S and verify the total resistance across a 10 V source.',
 };
@@ -71,8 +71,7 @@ export const AITutorPage: React.FC = () => {
     {
       id: 'm-1',
       role: 'assistant',
-      content: `Hello ${user.name.split(' ')[0]}. I am grounded in your approved ${BOARDS[user.board].shortName} Class ${user.classLevel} Physics syllabus (Chapter 2: Current Electricity — Kirchhoff's Rules & Wheatstone Bridge). How can I help you learn today?`,
-      source: APPROVED_SOURCES[0],
+      content: 'Live tutoring is unavailable. The study actions open existing sample notes on Current Electricity.',
     },
   ]);
 
@@ -82,42 +81,33 @@ export const AITutorPage: React.FC = () => {
       return;
     }
     if (action === 'Save Note') {
-      const lastBot = [...messages].reverse().find((m) => m.role === 'assistant');
+      const lastBot = [...messages].reverse().find((m) => m.role === 'assistant' && m.source);
+      if (!lastBot) return pushToast('Choose study material before saving a note.', 'info');
       saveNote('AI Tutor Explanation (Current Electricity)', lastBot?.content || '', APPROVED_SOURCES[0]);
       return;
     }
     if (action === 'Report Answer') {
-      pushToast('Answer flagged for faculty & content reviewer QA', 'warning');
+      pushToast('Review service unavailable. Report not sent.', 'warning');
       return;
     }
     if (action === 'Ask Teacher') {
-      pushToast('Conversation snippet forwarded to Dr. Aravind Narayanan', 'success');
+      pushToast('Teacher messaging unavailable. Question not sent.', 'warning');
       return;
     }
 
-    const reply = ACTION_RESPONSES[action] || 'Here is an approved curriculum-grounded explanation.';
+    const reply = ACTION_RESPONSES[action];
+    if (!reply) return pushToast('This action requires the live tutor.', 'warning');
     setMessages((prev) => [
       ...prev,
       { id: `u-${Date.now()}`, role: 'user', content: action, actionTag: action },
-      { id: `a-${Date.now() + 1}`, role: 'assistant', content: reply, source: APPROVED_SOURCES[0] },
+      { id: `a-${Date.now() + 1}`, role: 'assistant', content: 'Sample study material · ' + reply, source: APPROVED_SOURCES[0] },
     ]);
   };
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || gradedExamActive) return;
-    const userPrompt = input.trim();
-    setMessages((prev) => [
-      ...prev,
-      { id: `u-${Date.now()}`, role: 'user', content: userPrompt },
-      {
-        id: `a-${Date.now() + 1}`,
-        role: 'assistant',
-        content: `Based on your ${BOARDS[user.board].shortName} Class ${user.classLevel} syllabus: apply Kirchhoff's Voltage Rule carefully around the closed loop, assigning −IR when traversing along the current direction and +ε from negative to positive terminal. Let me know if you want a Socratic hint or full worked example.`,
-        source: APPROVED_SOURCES[1],
-      },
-    ]);
-    setInput('');
+    pushToast('Live tutoring is unavailable', 'warning', 'Your question has not been sent.');
   };
 
   return (
@@ -139,13 +129,13 @@ export const AITutorPage: React.FC = () => {
           {/* Context header */}
           <div className="p-3.5 border-b border-slate-200 bg-slate-50 rounded-t-xl flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <Badge tone="blue"><Sparkles className="h-3 w-3" /> Grounded Tutor</Badge>
+              <Badge tone="blue"><Sparkles className="h-3 w-3" /> Study materials</Badge>
               <Badge tone="slate">{BOARDS[user.board].shortName}</Badge>
               <Badge tone="slate">Class {user.classLevel}</Badge>
               <Badge tone="slate">Physics · Ch 2</Badge>
             </div>
             <Badge tone={gradedExamActive ? 'red' : 'green'}>
-              {gradedExamActive ? 'Locked (Exam Active)' : 'Policy Compliant'}
+              {gradedExamActive ? 'Locked (Exam Active)' : 'Live tutor offline'}
             </Badge>
           </div>
 
@@ -177,7 +167,7 @@ export const AITutorPage: React.FC = () => {
                   {msg.content}
                   {msg.source && (
                     <p className="mt-2 pt-2 border-t border-slate-200/80 text-[11px] text-slate-500 flex items-center gap-1">
-                      <BookOpen className="h-3 w-3 shrink-0" /> Approved source: {msg.source}
+                      <BookOpen className="h-3 w-3 shrink-0" /> Example reference: {msg.source}
                     </p>
                   )}
                 </div>
@@ -207,7 +197,7 @@ export const AITutorPage: React.FC = () => {
         {/* Approved Sources Panel */}
         <Card className="p-4 h-fit space-y-4">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900 mb-2">Approved Learning Sources</h3>
+            <h3 className="text-sm font-semibold text-slate-900 mb-2">Sample learning sources</h3>
             <ul className="space-y-2">
               {APPROVED_SOURCES.map((src) => (
                 <li key={src} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700">
