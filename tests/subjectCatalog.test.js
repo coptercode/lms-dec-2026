@@ -24,10 +24,10 @@ describe('Subject Catalog Unit Tests', () => {
     const for11 = CANONICAL_PRESET_CATALOG.filter((s) => s.grades.includes(11)).map((s) => s.name).sort();
     const for12 = CANONICAL_PRESET_CATALOG.filter((s) => s.grades.includes(12)).map((s) => s.name).sort();
 
-    assert.deepEqual(for9, ['Biology', 'Chemistry', 'Physics', 'Science', 'Social Science']);
-    assert.deepEqual(for10, ['Biology', 'Chemistry', 'Physics', 'Science', 'Social Science']);
-    assert.deepEqual(for11, ['Biology', 'Chemistry', 'Computer Science', 'Physics', 'Science', 'Social Science']);
-    assert.deepEqual(for12, ['Biology', 'Chemistry', 'Computer Science', 'Physics', 'Science', 'Social Science']);
+    assert.deepEqual(for9, ['Biology', 'Chemistry', 'Mathematics', 'Physics', 'Science', 'Social Science']);
+    assert.deepEqual(for10, ['Biology', 'Chemistry', 'Mathematics', 'Physics', 'Science', 'Social Science']);
+    assert.deepEqual(for11, ['Biology', 'Chemistry', 'Computer Science', 'Mathematics', 'Physics', 'Science', 'Social Science']);
+    assert.deepEqual(for12, ['Biology', 'Chemistry', 'Computer Science', 'Mathematics', 'Physics', 'Science', 'Social Science']);
   });
 
   it('computes effective subject activation respecting archive, catalog, school override, and offering defaults', () => {

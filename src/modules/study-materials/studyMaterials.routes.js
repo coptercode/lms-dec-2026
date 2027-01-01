@@ -15,6 +15,7 @@ router.get('/:id/download', controller.downloadMaterialFile);
 router.post('/', staffRoles, validate(createStudyMaterialSchema), controller.createMaterial);
 router.patch('/:id', staffRoles, validate(updateStudyMaterialSchema), controller.updateMaterial);
 router.post('/:id/publish', staffRoles, controller.publishMaterial);
+router.post('/:id/unpublish', staffRoles, controller.unpublishMaterial);
 router.post('/:id/archive', staffRoles, controller.archiveMaterial);
 router.delete('/:id', staffRoles, controller.deleteMaterial);
 

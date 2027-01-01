@@ -1,5 +1,18 @@
 const { z } = require('zod');
 
+const assignmentTargetSchema = z
+  .object({
+    targetType: z.enum(['section', 'student']),
+    sectionId: z.string().uuid().optional().nullable(),
+    studentId: z.string().uuid().optional().nullable(),
+  })
+  .refine(
+    (t) =>
+      (t.targetType === 'section' && Boolean(t.sectionId) && !t.studentId) ||
+      (t.targetType === 'student' && Boolean(t.studentId) && !t.sectionId),
+    { message: 'Target must specify sectionId for section or studentId for student (not both)' }
+  );
+
 const createAssignmentSchema = z.object({
   subjectId: z.string().uuid(),
   chapterId: z.string().uuid().optional().nullable(),
@@ -15,9 +28,12 @@ const createAssignmentSchema = z.object({
   allowLate: z.boolean().optional().default(true),
   maxResubmissions: z.number().int().nonnegative().max(20).optional().nullable(),
   rubric: z.any().optional().nullable(),
+  targets: z.array(assignmentTargetSchema).max(200).optional(),
 });
 
-const updateAssignmentSchema = createAssignmentSchema.omit({ subjectId: true, sectionId: true }).partial();
+const updateAssignmentSchema = createAssignmentSchema
+  .omit({ subjectId: true, sectionId: true })
+  .partial();
 
 const submitAssignmentSchema = z
   .object({
@@ -33,6 +49,7 @@ const gradeSubmissionSchema = z.object({
   marks: z.number().nonnegative(),
   feedback: z.string().max(2000).optional().nullable(),
   status: z.enum(['graded', 'returned']).optional().default('graded'),
+  resubmissionDueDate: z.coerce.date().optional().nullable(),
 });
 
 const createMilestoneSchema = z.object({
@@ -46,6 +63,7 @@ const createMilestoneSchema = z.object({
 const updateMilestoneSchema = createMilestoneSchema.partial();
 
 module.exports = {
+  assignmentTargetSchema,
   createAssignmentSchema,
   updateAssignmentSchema,
   submitAssignmentSchema,

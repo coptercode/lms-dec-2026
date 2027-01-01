@@ -51,10 +51,15 @@ const allowedOrigins = env.corsOrigin
 
 const corsOptions =
   env.corsOrigin && env.corsOrigin !== '*'
-    ? { origin: allowedOrigins }
+    ? {
+        origin: allowedOrigins,
+        exposedHeaders: ['Content-Range', 'Accept-Ranges', 'Content-Length', 'Content-Disposition'],
+      }
     : env.nodeEnv === 'production'
       ? { origin: false }
-      : {};
+      : {
+          exposedHeaders: ['Content-Range', 'Accept-Ranges', 'Content-Length', 'Content-Disposition'],
+        };
 
 app.use(requestId);
 app.use(helmet());

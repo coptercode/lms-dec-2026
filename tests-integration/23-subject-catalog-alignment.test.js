@@ -176,7 +176,7 @@ describe('Option A Integration: Shared SubjectCatalog & School Subject Configura
 
   it('2. applies preset structure across all 4 boards x Classes 9-12 with zero duplicate catalog rows and zero syllabus records', async () => {
     // Remember pre-existing catalogs so test is safe even if lms_test had pre-existing catalog rows
-    const presetCodes = ['SCIENCE', 'SOCIAL_SCIENCE', 'BIOLOGY', 'PHYSICS', 'CHEMISTRY', 'COMPUTER_SCIENCE'];
+    const presetCodes = ['MATHEMATICS', 'SCIENCE', 'SOCIAL_SCIENCE', 'BIOLOGY', 'PHYSICS', 'CHEMISTRY', 'COMPUTER_SCIENCE'];
     const preExisting = await prisma.subjectCatalog.findMany({ where: { code: { in: presetCodes } }, select: { id: true, code: true } });
     const preExistingSet = new Set(preExisting.map((c) => c.code));
 
@@ -187,30 +187,30 @@ describe('Option A Integration: Shared SubjectCatalog & School Subject Configura
       .send({ boardCodes, gradeNumbers: [9, 10, 11, 12], previewOnly: true });
     assert.equal(preview.status, 200);
     assert.equal(preview.body.data.valid, true);
-    assert.equal(preview.body.data.totalRows, 88); // 4 boards * (5 + 5 + 6 + 6) = 88
+    assert.equal(preview.body.data.totalRows, 104); // 4 boards * (6 + 6 + 7 + 7) = 104
 
-    // Commit creates 88 offerings across all 4 boards without duplicating canonical catalog rows
+    // Commit creates 104 offerings across all 4 boards without duplicating canonical catalog rows
     const commit = await request(app)
       .post('/api/v1/subject-catalog/apply-preset')
       .set('Authorization', `Bearer ${tokensA.super_admin}`)
       .send({ boardCodes, gradeNumbers: [9, 10, 11, 12] });
     assert.equal(commit.status, 201);
-    assert.equal(commit.body.data.offeringsCreated, 88);
+    assert.equal(commit.body.data.offeringsCreated, 104);
 
     const postCatalogs = await prisma.subjectCatalog.findMany({ where: { code: { in: presetCodes } } });
-    assert.equal(postCatalogs.length, 6);
+    assert.equal(postCatalogs.length, 7);
     for (const c of postCatalogs) {
       if (!preExistingSet.has(c.code)) createdCatalogIds.push(c.id);
     }
 
-    // Re-running preset is idempotent (0 created, 88 skipped)
+    // Re-running preset is idempotent (0 created, 104 skipped)
     const rerun = await request(app)
       .post('/api/v1/subject-catalog/apply-preset')
       .set('Authorization', `Bearer ${tokensA.super_admin}`)
       .send({ boardCodes, gradeNumbers: [9, 10, 11, 12] });
     assert.equal(rerun.status, 201);
     assert.equal(rerun.body.data.offeringsCreated, 0);
-    assert.equal(rerun.body.data.offeringsSkipped, 88);
+    assert.equal(rerun.body.data.offeringsSkipped, 104);
 
     // Verify exact grade counts per board AND zero chapters/topics created
     for (const b of fourBoards) {
@@ -219,10 +219,10 @@ describe('Option A Integration: Shared SubjectCatalog & School Subject Configura
         include: { gradeLevel: true, _count: { select: { chapters: true } } },
       });
       const byGrade = (gn) => subs.filter((s) => s.gradeLevel.gradeNumber === gn).map((s) => s.name).sort();
-      assert.deepEqual(byGrade(9), ['Biology', 'Chemistry', 'Physics', 'Science', 'Social Science']);
-      assert.deepEqual(byGrade(10), ['Biology', 'Chemistry', 'Physics', 'Science', 'Social Science']);
-      assert.deepEqual(byGrade(11), ['Biology', 'Chemistry', 'Computer Science', 'Physics', 'Science', 'Social Science']);
-      assert.deepEqual(byGrade(12), ['Biology', 'Chemistry', 'Computer Science', 'Physics', 'Science', 'Social Science']);
+      assert.deepEqual(byGrade(9), ['Biology', 'Chemistry', 'Mathematics', 'Physics', 'Science', 'Social Science']);
+      assert.deepEqual(byGrade(10), ['Biology', 'Chemistry', 'Mathematics', 'Physics', 'Science', 'Social Science']);
+      assert.deepEqual(byGrade(11), ['Biology', 'Chemistry', 'Computer Science', 'Mathematics', 'Physics', 'Science', 'Social Science']);
+      assert.deepEqual(byGrade(12), ['Biology', 'Chemistry', 'Computer Science', 'Mathematics', 'Physics', 'Science', 'Social Science']);
       assert.ok(subs.every((s) => s._count.chapters === 0));
     }
   });

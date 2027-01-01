@@ -25,6 +25,7 @@ const BULK_TEMPLATE_HEADERS = [
 ];
 
 const CANONICAL_PRESET_CATALOG = [
+  { code: 'MATHEMATICS', name: 'Mathematics', grades: [9, 10, 11, 12] },
   { code: 'SCIENCE', name: 'Science', grades: [9, 10, 11, 12] },
   { code: 'SOCIAL_SCIENCE', name: 'Social Science', grades: [9, 10, 11, 12] },
   { code: 'BIOLOGY', name: 'Biology', grades: [9, 10, 11, 12] },

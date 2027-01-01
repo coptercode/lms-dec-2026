@@ -1,6 +1,7 @@
 const { asyncHandler } = require('../../utils/errors');
 const { resolveSchoolId } = require('../../middleware/auth');
 const service = require('./studyMaterials.service');
+const { sendFileResponse } = require('../files/rangeHelper');
 
 const listMaterials = asyncHandler(async (req, res) => {
   const schoolId = resolveSchoolId(req);
@@ -16,12 +17,13 @@ const getMaterialById = asyncHandler(async (req, res) => {
 
 const downloadMaterialFile = asyncHandler(async (req, res) => {
   const schoolId = resolveSchoolId(req);
-  const { file, buffer } = await service.downloadMaterialFile(req.params.id, schoolId, req.user);
-  res.setHeader('Content-Type', file.mimeType);
-  res.setHeader('Content-Length', String(buffer.length));
-  res.setHeader('Content-Disposition', `attachment; filename="${file.originalName}"`);
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.send(buffer);
+  const { file, sizeBytes, buffer, createStream } = await service.downloadMaterialFile(
+    req.params.id,
+    schoolId,
+    req.user
+  );
+  const inline = req.query.inline === '1' || req.query.inline === 'true';
+  return sendFileResponse({ req, res, file, sizeBytes, buffer, createStream, inline });
 });
 
 const createMaterial = asyncHandler(async (req, res) => {
@@ -39,6 +41,12 @@ const updateMaterial = asyncHandler(async (req, res) => {
 const publishMaterial = asyncHandler(async (req, res) => {
   const schoolId = resolveSchoolId(req);
   const data = await service.publishMaterial(req.params.id, schoolId, req.user, req.ip);
+  res.json({ success: true, data });
+});
+
+const unpublishMaterial = asyncHandler(async (req, res) => {
+  const schoolId = resolveSchoolId(req);
+  const data = await service.unpublishMaterial(req.params.id, schoolId, req.user, req.ip);
   res.json({ success: true, data });
 });
 
@@ -61,6 +69,7 @@ module.exports = {
   createMaterial,
   updateMaterial,
   publishMaterial,
+  unpublishMaterial,
   archiveMaterial,
   deleteMaterial,
 };

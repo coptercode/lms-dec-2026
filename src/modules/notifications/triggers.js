@@ -169,11 +169,37 @@ async function notifyAssessmentPublished(schoolId, assessment, actorId) {
 
 async function notifyAssignmentCreated(schoolId, assignment, actorId) {
   try {
-    const userIds = await getSectionRecipientUserIds(schoolId, assignment.sectionId, {
-      includeStudents: true,
-      includeParents: true,
-      includeAssignedTeachers: false,
+    if (!assignment || assignment.status === 'draft') return [];
+    const targets = await prisma.assignmentTarget.findMany({
+      where: { assignmentId: assignment.id, schoolId },
+      select: { targetType: true, sectionId: true, studentId: true },
     });
+
+    let userIds = [];
+    if (targets.length > 0) {
+      const sectionIds = targets.filter((t) => t.targetType === 'section' && t.sectionId).map((t) => t.sectionId);
+      const studentIds = targets.filter((t) => t.targetType === 'student' && t.studentId).map((t) => t.studentId);
+      for (const sid of [...new Set(sectionIds)]) {
+        const ids = await getSectionRecipientUserIds(schoolId, sid, {
+          includeStudents: true,
+          includeParents: true,
+          includeAssignedTeachers: false,
+        });
+        userIds.push(...ids);
+      }
+      if (studentIds.length > 0) {
+        const ids = await getStudentAndParentUserIds(schoolId, [...new Set(studentIds)]);
+        userIds.push(...ids);
+      }
+      userIds = [...new Set(userIds)];
+    } else {
+      userIds = await getSectionRecipientUserIds(schoolId, assignment.sectionId, {
+        includeStudents: true,
+        includeParents: true,
+        includeAssignedTeachers: false,
+      });
+    }
+
     const dueLabel = assignment.dueDate.toISOString().slice(0, 10);
     return await createAndDispatchNotifications({
       schoolId,
@@ -191,6 +217,35 @@ async function notifyAssignmentCreated(schoolId, assignment, actorId) {
     });
   } catch (err) {
     console.error('notifyAssignmentCreated error:', err.message);
+    return [];
+  }
+}
+
+async function notifyAssignmentGraded(schoolId, assignment, submission, actorId) {
+  try {
+    const userIds = await getStudentAndParentUserIds(schoolId, [submission.studentId]);
+    const isReturned = submission.status === 'returned';
+    return await createAndDispatchNotifications({
+      schoolId,
+      userIds,
+      excludeUserId: actorId,
+      title: isReturned
+        ? `Resubmission requested: ${assignment.title}`
+        : `Assignment graded: ${assignment.title}`,
+      body: isReturned
+        ? `Your instructor requested a resubmission${submission.feedback ? `: ${submission.feedback.slice(0, 120)}` : '.'}`
+        : `Score: ${submission.marks}/${assignment.maxMarks}.${submission.feedback ? ` Feedback: ${submission.feedback.slice(0, 120)}` : ''}`,
+      type: 'assignment',
+      metadata: {
+        assignmentId: assignment.id,
+        submissionId: submission.id,
+        status: submission.status,
+        marks: submission.marks,
+      },
+      dedupeKey: `assignment_grade:${submission.id}:${submission.status}:${submission.marks}:${submission.attemptNumber}`,
+    });
+  } catch (err) {
+    console.error('notifyAssignmentGraded error:', err.message);
     return [];
   }
 }
@@ -344,6 +399,7 @@ module.exports = {
   notifyExamCalendarEvent,
   notifyAssessmentPublished,
   notifyAssignmentCreated,
+  notifyAssignmentGraded,
   notifyAttendanceAlerts,
   notifyLiveClassScheduled,
   notifyAssessmentResult,

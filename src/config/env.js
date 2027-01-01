@@ -20,7 +20,7 @@ const env = {
   fileStorageDir: process.env.FILE_STORAGE_DIR
     ? path.resolve(process.env.FILE_STORAGE_DIR)
     : path.resolve(__dirname, '../../storage_uploads'),
-  maxFileSizeBytes: Number(process.env.MAX_FILE_SIZE_BYTES || 10 * 1024 * 1024),
+  maxFileSizeBytes: Number(process.env.MAX_FILE_SIZE_BYTES || 200 * 1024 * 1024),
   // AI Personal Tutor (optional until configured; never hardcoded)
   aiTutorProvider: (process.env.AI_TUTOR_PROVIDER || '').trim().toLowerCase(),
   geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),

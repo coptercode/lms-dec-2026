@@ -18,10 +18,31 @@ function createLocalStorageDriver(rootDir) {
 
   return {
     name: 'local',
+    getRootDir() {
+      return resolvedRoot;
+    },
     async put(storageKey, buffer) {
       fs.mkdirSync(resolvedRoot, { recursive: true });
       const target = resolveSafePath(storageKey);
       fs.writeFileSync(target, buffer, { flag: 'wx' });
+    },
+    async putFromTempFile(storageKey, tempFilePath) {
+      fs.mkdirSync(resolvedRoot, { recursive: true });
+      const resolvedTemp = path.resolve(tempFilePath);
+      if (!resolvedTemp.startsWith(resolvedRoot + path.sep)) {
+        throw new AppError(400, 'Invalid temporary storage path');
+      }
+      const target = resolveSafePath(storageKey);
+      try {
+        fs.renameSync(resolvedTemp, target);
+      } catch (err) {
+        if (err && err.code === 'EXDEV') {
+          fs.copyFileSync(resolvedTemp, target);
+          fs.unlinkSync(resolvedTemp);
+        } else {
+          throw err;
+        }
+      }
     },
     async get(storageKey) {
       const target = resolveSafePath(storageKey);
@@ -29,6 +50,20 @@ function createLocalStorageDriver(rootDir) {
         throw new AppError(404, 'Stored file payload not found');
       }
       return fs.readFileSync(target);
+    },
+    async stat(storageKey) {
+      const target = resolveSafePath(storageKey);
+      if (!fs.existsSync(target)) {
+        throw new AppError(404, 'Stored file payload not found');
+      }
+      return fs.statSync(target);
+    },
+    createReadStream(storageKey, options = {}) {
+      const target = resolveSafePath(storageKey);
+      if (!fs.existsSync(target)) {
+        throw new AppError(404, 'Stored file payload not found');
+      }
+      return fs.createReadStream(target, options);
     },
     async delete(storageKey) {
       const target = resolveSafePath(storageKey);

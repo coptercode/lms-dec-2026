@@ -4,6 +4,7 @@ const { assertSchoolRecord, getParentLinkedScopes } = require('../../utils/owner
 const { parsePagination, paginatedResponse } = require('../../utils/pagination');
 const { logAudit } = require('../../utils/audit');
 const { getStorageDriver } = require('../files/storage');
+const { computeAvailabilityStatus } = require('../content-assignments/contentAssignments.service');
 
 async function getSchoolBoardId(schoolId) {
   if (!schoolId) return null;
@@ -58,14 +59,28 @@ async function assertStoredFileValid(storedFileId, schoolId) {
   if (!file) {
     throw new AppError(404, 'Stored file not found in this school');
   }
-  if (file.purpose !== 'study_material') {
-    throw new AppError(400, 'Stored file must have purpose study_material');
+  if (file.purpose !== 'study_material' && file.purpose !== 'video') {
+    throw new AppError(400, 'Stored file must have purpose study_material or video');
+  }
+  return file;
+}
+
+async function assertThumbnailFileValid(thumbnailFileId, schoolId) {
+  if (!thumbnailFileId) return null;
+  const file = await prisma.storedFile.findFirst({
+    where: { id: thumbnailFileId, schoolId },
+  });
+  if (!file) {
+    throw new AppError(404, 'Thumbnail file not found in this school');
+  }
+  if (file.purpose !== 'thumbnail') {
+    throw new AppError(400, 'Thumbnail file must have purpose thumbnail');
   }
   return file;
 }
 
 function formatMaterial(material) {
-  const { storedFile, ...rest } = material;
+  const { storedFile, thumbnailFile, ...rest } = material;
   return {
     ...rest,
     file: storedFile
@@ -75,6 +90,15 @@ function formatMaterial(material) {
           mimeType: storedFile.mimeType,
           sizeBytes: storedFile.sizeBytes,
           downloadPath: `/api/v1/study-materials/${material.id}/download`,
+        }
+      : null,
+    thumbnailFile: thumbnailFile
+      ? {
+          id: thumbnailFile.id,
+          originalName: thumbnailFile.originalName,
+          mimeType: thumbnailFile.mimeType,
+          sizeBytes: thumbnailFile.sizeBytes,
+          downloadPath: `/api/v1/files/${thumbnailFile.id}/download?inline=1`,
         }
       : null,
   };
@@ -108,7 +132,10 @@ const MATERIAL_INCLUDE = {
   },
   createdBy: { select: { id: true, fullName: true, role: true } },
   storedFile: {
-    select: { id: true, originalName: true, mimeType: true, sizeBytes: true, storageDriver: true, storageKey: true },
+    select: { id: true, originalName: true, mimeType: true, sizeBytes: true, storageDriver: true, storageKey: true, scanStatus: true },
+  },
+  thumbnailFile: {
+    select: { id: true, originalName: true, mimeType: true, sizeBytes: true },
   },
 };
 
@@ -147,15 +174,43 @@ async function listMaterials(schoolId, query, actor) {
     }
   }
 
+  const now = new Date();
+  let studentAssignmentClause = null;
+  if (actor?.role === 'student' && actor.studentProfile?.id) {
+    studentAssignmentClause = {
+      OR: [
+        { assignments: { none: {} } },
+        {
+          assignments: {
+            some: {
+              AND: [
+                {
+                  OR: [
+                    { studentId: actor.studentProfile.id },
+                    ...(actor.studentProfile.sectionId ? [{ sectionId: actor.studentProfile.sectionId }] : []),
+                  ],
+                },
+                { OR: [{ availableFrom: null }, { availableFrom: { lte: now } }] },
+                { OR: [{ availableUntil: null }, { availableUntil: { gte: now } }] },
+              ],
+            },
+          },
+        },
+      ],
+    };
+  }
+
   const where = {
     schoolId,
     ...(query.topicId ? { topicId: query.topicId } : {}),
     ...(query.type ? { type: query.type } : {}),
+    ...(query.processingStatus ? { processingStatus: query.processingStatus } : {}),
     ...(isLearnerOrParent
       ? { status: 'published' }
       : query.status
         ? { status: query.status }
         : {}),
+    ...(studentAssignmentClause ? { AND: [studentAssignmentClause] } : {}),
     ...(query.chapterId || query.subjectId || gradeLevelFilter || boardIdFilter
       ? {
           topic: {
@@ -215,6 +270,21 @@ async function assertCanViewMaterial(material, schoolId, actor) {
       if (!studentGradeId || matGradeId !== studentGradeId) {
         throw new AppError(403, 'Students can only access study materials for their assigned grade level');
       }
+      // Enforce explicit ContentAssignment scoping when assignments exist for this material
+      const explicitAssignments = await prisma.contentAssignment.findMany({
+        where: { schoolId, contentKind: 'study_material', studyMaterialId: material.id },
+      });
+      if (explicitAssignments.length > 0) {
+        const now = new Date();
+        const authorized = explicitAssignments.some(
+          (a) =>
+            (a.studentId === actor.studentProfile?.id || a.sectionId === actor.studentProfile?.sectionId) &&
+            computeAvailabilityStatus(a, now) === 'active'
+        );
+        if (!authorized) {
+          throw new AppError(403, 'Access denied: this study material is not assigned to you');
+        }
+      }
     } else if (actor.role === 'parent') {
       const { gradeLevelIds } = await getParentLinkedScopes(actor.id, schoolId);
       if (!gradeLevelIds.includes(matGradeId)) {
@@ -243,19 +313,35 @@ async function downloadMaterialFile(id, schoolId, actor) {
   if (!material.storedFileId || !material.storedFile) {
     throw new AppError(404, 'No downloadable file is attached to this study material');
   }
+  if (material.storedFile.scanStatus === 'infected') {
+    throw new AppError(403, 'File failed security scan and is quarantined');
+  }
 
   const driver = getStorageDriver(material.storedFile.storageDriver);
+  if (typeof driver.stat === 'function' && typeof driver.createReadStream === 'function') {
+    const stat = await driver.stat(material.storedFile.storageKey);
+    return {
+      file: material.storedFile,
+      sizeBytes: stat.size,
+      buffer: null,
+      createStream: (opts) => driver.createReadStream(material.storedFile.storageKey, opts),
+    };
+  }
   const buffer = await driver.get(material.storedFile.storageKey);
-  return { file: material.storedFile, buffer };
+  return { file: material.storedFile, sizeBytes: buffer.length, buffer, createStream: null };
 }
 
 async function createMaterial(schoolId, data, actor, ipAddress) {
   await assertTopicAccessible(data.topicId, schoolId);
   await assertStoredFileValid(data.storedFileId, schoolId);
+  await assertThumbnailFileValid(data.thumbnailFileId, schoolId);
 
   const resolvedUrl = data.url || `/api/v1/files/${data.storedFileId}/download`;
   const status = data.status || 'published';
   const now = new Date();
+  const isVideo = data.type === 'video';
+  const processingStatus =
+    data.processingStatus || (isVideo ? 'ready' : 'not_applicable');
 
   const material = await prisma.studyMaterial.create({
     data: {
@@ -268,6 +354,13 @@ async function createMaterial(schoolId, data, actor, ipAddress) {
       url: resolvedUrl,
       description: data.description ?? null,
       status,
+      durationSeconds: data.durationSeconds ?? null,
+      format: data.format ?? null,
+      thumbnailUrl: data.thumbnailUrl ?? null,
+      thumbnailFileId: data.thumbnailFileId ?? null,
+      processingStatus,
+      processingError: data.processingError ?? null,
+      uploadProgressPercent: data.uploadProgressPercent ?? (isVideo ? 100 : null),
       publishedAt: status === 'published' ? now : null,
       archivedAt: status === 'archived' ? now : null,
     },
@@ -296,6 +389,9 @@ async function updateMaterial(id, schoolId, data, actor, ipAddress) {
   if (data.storedFileId) {
     await assertStoredFileValid(data.storedFileId, schoolId);
   }
+  if (data.thumbnailFileId) {
+    await assertThumbnailFileValid(data.thumbnailFileId, schoolId);
+  }
 
   const nextUrl =
     data.url !== undefined
@@ -308,11 +404,19 @@ async function updateMaterial(id, schoolId, data, actor, ipAddress) {
     ...(data.description !== undefined ? { description: data.description } : {}),
     ...(data.storedFileId !== undefined ? { storedFileId: data.storedFileId } : {}),
     ...(data.url !== undefined ? { url: nextUrl } : {}),
+    ...(data.durationSeconds !== undefined ? { durationSeconds: data.durationSeconds } : {}),
+    ...(data.format !== undefined ? { format: data.format } : {}),
+    ...(data.thumbnailUrl !== undefined ? { thumbnailUrl: data.thumbnailUrl } : {}),
+    ...(data.thumbnailFileId !== undefined ? { thumbnailFileId: data.thumbnailFileId } : {}),
+    ...(data.processingStatus !== undefined ? { processingStatus: data.processingStatus } : {}),
+    ...(data.processingError !== undefined ? { processingError: data.processingError } : {}),
+    ...(data.uploadProgressPercent !== undefined ? { uploadProgressPercent: data.uploadProgressPercent } : {}),
     ...(data.status !== undefined
       ? {
           status: data.status,
           ...(data.status === 'published' ? { publishedAt: new Date(), archivedAt: null } : {}),
           ...(data.status === 'archived' ? { archivedAt: new Date() } : {}),
+          ...(data.status === 'draft' ? { publishedAt: null } : {}),
         }
       : {}),
   };
@@ -349,6 +453,28 @@ async function publishMaterial(id, schoolId, actor, ipAddress) {
     schoolId,
     userId: actor.id,
     action: 'STUDY_MATERIAL_PUBLISHED',
+    entityType: 'StudyMaterial',
+    entityId: id,
+    ipAddress,
+  });
+  return formatMaterial(updated);
+}
+
+async function unpublishMaterial(id, schoolId, actor, ipAddress) {
+  const existing = await assertSchoolRecord('studyMaterial', id, schoolId, 'StudyMaterial');
+  if (actor.role === 'teacher' && existing.createdById !== actor.id) {
+    throw new AppError(403, 'Teachers can only unpublish their own study materials');
+  }
+
+  const updated = await prisma.studyMaterial.update({
+    where: { id },
+    data: { status: 'draft', publishedAt: null },
+    include: MATERIAL_INCLUDE,
+  });
+  await logAudit({
+    schoolId,
+    userId: actor.id,
+    action: 'STUDY_MATERIAL_UNPUBLISHED',
     entityType: 'StudyMaterial',
     entityId: id,
     ipAddress,
@@ -403,6 +529,7 @@ module.exports = {
   createMaterial,
   updateMaterial,
   publishMaterial,
+  unpublishMaterial,
   archiveMaterial,
   deleteMaterial,
 };

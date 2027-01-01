@@ -10,44 +10,137 @@ const {
 } = require('../../utils/ownership');
 const { parsePagination, paginatedResponse } = require('../../utils/pagination');
 const { logAudit } = require('../../utils/audit');
-const { notifyAssignmentCreated } = require('../notifications/triggers');
+const { notifyAssignmentCreated, notifyAssignmentGraded } = require('../notifications/triggers');
+
+async function validateAndDedupeTargets(schoolId, subjectId, targets, actor) {
+  if (!Array.isArray(targets) || targets.length === 0) return [];
+  const seenSections = new Set();
+  const seenStudents = new Set();
+  const normalized = [];
+
+  for (const t of targets) {
+    if (t.targetType === 'section') {
+      if (seenSections.has(t.sectionId)) continue;
+      seenSections.add(t.sectionId);
+      await assertSectionInSchool(t.sectionId, schoolId);
+      await assertTeacherAssignedToSectionSubject(
+        actor,
+        schoolId,
+        { sectionId: t.sectionId, subjectId },
+        'You are not assigned to target this section for this subject'
+      );
+      normalized.push({ schoolId, targetType: 'section', sectionId: t.sectionId, studentId: null });
+    } else if (t.targetType === 'student') {
+      if (seenStudents.has(t.studentId)) continue;
+      seenStudents.add(t.studentId);
+      const student = await prisma.studentProfile.findFirst({
+        where: { id: t.studentId, schoolId },
+        select: { id: true, sectionId: true },
+      });
+      if (!student) throw new AppError(404, 'Target student not found in this school');
+      if (actor.role === 'teacher') {
+        if (!student.sectionId) {
+          throw new AppError(403, 'Target student is not enrolled in an assigned section');
+        }
+        await assertTeacherAssignedToSectionSubject(
+          actor,
+          schoolId,
+          { sectionId: student.sectionId, subjectId },
+          'You are not assigned to target this student for this subject'
+        );
+      }
+      normalized.push({ schoolId, targetType: 'student', sectionId: null, studentId: student.id });
+    }
+  }
+  return normalized;
+}
 
 async function listAssignments(schoolId, query, actor) {
   const { page, limit, skip } = parsePagination(query);
-  let sectionIdFilter = query.sectionId;
-  let teacherScopeFilter = null;
+  const now = new Date();
+  const andClauses = [{ schoolId }];
+  const search = typeof query.search === 'string' ? query.search.trim() : '';
+
+  if (query.subjectId) andClauses.push({ subjectId: query.subjectId });
+  if (query.assignmentType) andClauses.push({ assignmentType: query.assignmentType });
+  if (query.status) andClauses.push({ status: query.status });
+  if (search) {
+    andClauses.push({
+      OR: [
+        { title: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+      ],
+    });
+  }
 
   if (actor.role === 'student') {
-    if (!actor.studentProfile?.sectionId) return paginatedResponse([], 0, { page, limit });
-    sectionIdFilter = actor.studentProfile.sectionId;
+    if (!actor.studentProfile?.id) return paginatedResponse([], 0, { page, limit });
+    andClauses.push({ status: { in: ['published', 'closed'] } });
+    andClauses.push({
+      OR: [
+        // Legacy/default single-section assignments without explicit targets
+        ...(actor.studentProfile.sectionId
+          ? [{ AND: [{ sectionId: actor.studentProfile.sectionId }, { targets: { none: {} } }] }]
+          : []),
+        // Explicitly targeted section assignments
+        ...(actor.studentProfile.sectionId
+          ? [{ targets: { some: { targetType: 'section', sectionId: actor.studentProfile.sectionId } } }]
+          : []),
+        // Explicitly targeted individual student assignments
+        { targets: { some: { targetType: 'student', studentId: actor.studentProfile.id } } },
+      ],
+    });
+    if (query.dueStatus === 'completed') {
+      andClauses.push({ submissions: { some: { studentId: actor.studentProfile.id } } });
+    } else if (query.dueStatus === 'overdue') {
+      andClauses.push({ dueDate: { lt: now } });
+      andClauses.push({ submissions: { none: { studentId: actor.studentProfile.id } } });
+    } else if (query.dueStatus === 'pending') {
+      andClauses.push({ dueDate: { gte: now } });
+      andClauses.push({ submissions: { none: { studentId: actor.studentProfile.id } } });
+    }
   } else if (actor.role === 'parent') {
     if (!query.studentId) throw new AppError(400, 'studentId query parameter is required for parents');
     await assertParentOwnsStudent(actor.id, query.studentId);
     const student = await prisma.studentProfile.findFirst({
       where: { id: query.studentId, schoolId },
-      select: { sectionId: true },
+      select: { id: true, sectionId: true },
     });
     if (!student?.sectionId) return paginatedResponse([], 0, { page, limit });
-    sectionIdFilter = student.sectionId;
+    andClauses.push({ status: { in: ['published', 'closed'] } });
+    andClauses.push({
+      OR: [
+        { AND: [{ sectionId: student.sectionId }, { targets: { none: {} } }] },
+        { targets: { some: { targetType: 'section', sectionId: student.sectionId } } },
+        { targets: { some: { targetType: 'student', studentId: student.id } } },
+      ],
+    });
   } else if (actor.role === 'teacher') {
     const { pairs } = await getTeacherAssignedScopes(actor.teacherProfile?.id, schoolId);
     if (pairs.length === 0) return paginatedResponse([], 0, { page, limit });
-    teacherScopeFilter = {
+    if (query.sectionId) andClauses.push({ sectionId: query.sectionId });
+    andClauses.push({
       OR: pairs.map((p) => ({ sectionId: p.sectionId, subjectId: p.subjectId })),
-    };
+    });
+    if (query.dueStatus === 'overdue') {
+      andClauses.push({ dueDate: { lt: now }, status: 'published' });
+    } else if (query.dueStatus === 'pending') {
+      andClauses.push({ dueDate: { gte: now }, status: 'published' });
+    } else if (query.dueStatus === 'completed') {
+      andClauses.push({ status: 'closed' });
+    }
+  } else {
+    if (query.sectionId) andClauses.push({ sectionId: query.sectionId });
+    if (query.dueStatus === 'overdue') {
+      andClauses.push({ dueDate: { lt: now }, status: 'published' });
+    } else if (query.dueStatus === 'pending') {
+      andClauses.push({ dueDate: { gte: now }, status: 'published' });
+    } else if (query.dueStatus === 'completed') {
+      andClauses.push({ status: 'closed' });
+    }
   }
 
-  const where = {
-    schoolId,
-    ...(sectionIdFilter ? { sectionId: sectionIdFilter } : {}),
-    ...(query.subjectId ? { subjectId: query.subjectId } : {}),
-    ...(query.assignmentType ? { assignmentType: query.assignmentType } : {}),
-    ...(query.status ? { status: query.status } : {}),
-    ...(actor.role === 'student' || actor.role === 'parent'
-      ? { status: { in: ['published', 'closed'] } }
-      : {}),
-    ...(teacherScopeFilter ? { AND: [teacherScopeFilter] } : {}),
-  };
+  const where = { AND: andClauses };
 
   const [items, total] = await Promise.all([
     prisma.assignment.findMany({
@@ -59,13 +152,42 @@ async function listAssignments(schoolId, query, actor) {
         subject: { select: { id: true, name: true, code: true } },
         section: { include: { classRoom: { select: { id: true, name: true } } } },
         teacher: { select: { id: true, fullName: true } },
-        _count: { select: { submissions: true, milestones: true } },
+        storedFile: { select: { id: true, originalName: true, mimeType: true, sizeBytes: true } },
+        targets: {
+          include: {
+            section: { select: { id: true, name: true, classRoom: { select: { name: true } } } },
+            student: { select: { id: true, admissionNo: true, user: { select: { fullName: true } } } },
+          },
+        },
+        ...(actor.role === 'student' && actor.studentProfile?.id
+          ? {
+              submissions: {
+                where: { studentId: actor.studentProfile.id },
+                take: 1,
+              },
+            }
+          : {}),
+        _count: { select: { submissions: true, milestones: true, targets: true } },
       },
     }),
     prisma.assignment.count({ where }),
   ]);
 
-  return paginatedResponse(items, total, { page, limit });
+  const formatted = items.map((item) => {
+    const isOverdue = item.dueDate < now && item.status === 'published';
+    if (actor.role === 'student') {
+      const { submissions, ...rest } = item;
+      const mySubmission = submissions?.[0] || null;
+      return {
+        ...rest,
+        mySubmission,
+        isOverdue: !mySubmission && item.dueDate < now,
+      };
+    }
+    return { ...item, isOverdue };
+  });
+
+  return paginatedResponse(formatted, total, { page, limit });
 }
 
 async function assertAssignmentHierarchy(schoolId, { subjectId, chapterId, topicId, storedFileId }) {
@@ -97,22 +219,62 @@ async function assertAssignmentHierarchy(schoolId, { subjectId, chapterId, topic
   }
 }
 
+async function isStudentTargeted(assignment, studentProfile) {
+  if (!studentProfile?.id) return false;
+  const targets = await prisma.assignmentTarget.findMany({
+    where: { assignmentId: assignment.id },
+    select: { targetType: true, sectionId: true, studentId: true },
+  });
+  if (targets.length === 0) {
+    return Boolean(studentProfile.sectionId && studentProfile.sectionId === assignment.sectionId);
+  }
+  return targets.some(
+    (t) =>
+      (t.targetType === 'student' && t.studentId === studentProfile.id) ||
+      (t.targetType === 'section' && studentProfile.sectionId && t.sectionId === studentProfile.sectionId)
+  );
+}
+
 async function assertCanReadAssignment(actor, schoolId, assignment) {
   if (actor.role === 'student') {
-    if (!actor.studentProfile?.sectionId || actor.studentProfile.sectionId !== assignment.sectionId) {
-      throw new AppError(403, 'Assignment is not assigned to your section');
-    }
     if (assignment.status === 'draft') {
       throw new AppError(403, 'Draft assignment is not available to students');
+    }
+    const allowed = await isStudentTargeted(assignment, actor.studentProfile);
+    if (!allowed) {
+      throw new AppError(403, 'Assignment is not assigned to you');
     }
   } else if (actor.role === 'parent') {
     if (assignment.status === 'draft') {
       throw new AppError(403, 'Draft assignment is not available to parents');
     }
-    const links = await prisma.parentStudent.findMany({
-      where: { parentId: actor.id, student: { schoolId, sectionId: assignment.sectionId } },
-      select: { id: true },
+    const targets = await prisma.assignmentTarget.findMany({
+      where: { assignmentId: assignment.id },
+      select: { targetType: true, sectionId: true, studentId: true },
     });
+    let links;
+    if (targets.length === 0) {
+      links = await prisma.parentStudent.findMany({
+        where: { parentId: actor.id, student: { schoolId, sectionId: assignment.sectionId } },
+        select: { id: true },
+      });
+    } else {
+      const targetSections = targets.filter((t) => t.targetType === 'section').map((t) => t.sectionId);
+      const targetStudents = targets.filter((t) => t.targetType === 'student').map((t) => t.studentId);
+      links = await prisma.parentStudent.findMany({
+        where: {
+          parentId: actor.id,
+          student: {
+            schoolId,
+            OR: [
+              ...(targetSections.length > 0 ? [{ sectionId: { in: targetSections } }] : []),
+              ...(targetStudents.length > 0 ? [{ id: { in: targetStudents } }] : []),
+            ],
+          },
+        },
+        select: { id: true },
+      });
+    }
     if (links.length === 0) {
       throw new AppError(403, 'Access denied: assignment does not belong to your linked children');
     }
@@ -133,8 +295,23 @@ async function getAssignment(id, schoolId, actor) {
       subject: { select: { id: true, name: true, code: true } },
       section: { include: { classRoom: { select: { id: true, name: true } } } },
       teacher: { select: { id: true, fullName: true } },
+      storedFile: { select: { id: true, originalName: true, mimeType: true, sizeBytes: true } },
+      targets: {
+        include: {
+          section: { select: { id: true, name: true, classRoom: { select: { name: true } } } },
+          student: { select: { id: true, admissionNo: true, user: { select: { fullName: true } } } },
+        },
+      },
       milestones: { orderBy: { orderIndex: 'asc' } },
-      _count: { select: { submissions: true, milestones: true } },
+      ...(actor.role === 'student' && actor.studentProfile?.id
+        ? {
+            submissions: {
+              where: { studentId: actor.studentProfile.id },
+              take: 1,
+            },
+          }
+        : {}),
+      _count: { select: { submissions: true, milestones: true, targets: true } },
     },
   });
   if (!assignment) throw new AppError(404, 'Assignment not found');
@@ -161,24 +338,44 @@ async function createAssignment(schoolId, data, actor, ipAddress) {
     'You are not assigned to create assignments for this section and subject'
   );
 
-  const assignment = await prisma.assignment.create({
-    data: {
-      schoolId,
-      teacherId: actor.id,
-      ...data,
-    },
+  const { targets, ...assignmentFields } = data;
+  const validatedTargets = await validateAndDedupeTargets(schoolId, data.subjectId, targets, actor);
+
+  const assignment = await prisma.$transaction(async (tx) => {
+    const created = await tx.assignment.create({
+      data: {
+        schoolId,
+        teacherId: actor.id,
+        ...assignmentFields,
+      },
+    });
+    if (validatedTargets.length > 0) {
+      await tx.assignmentTarget.createMany({
+        data: validatedTargets.map((t) => ({ ...t, assignmentId: created.id })),
+      });
+    }
+    return tx.assignment.findUnique({
+      where: { id: created.id },
+      include: {
+        targets: true,
+      },
+    });
   });
 
   await logAudit({
     schoolId,
     userId: actor.id,
+    actorRole: actor.role,
     action: 'ASSIGNMENT_CREATED',
     entityType: 'Assignment',
     entityId: assignment.id,
+    metadata: { status: assignment.status, targetCount: validatedTargets.length },
     ipAddress,
   });
 
-  await notifyAssignmentCreated(schoolId, assignment, actor.id);
+  if (assignment.status === 'published') {
+    await notifyAssignmentCreated(schoolId, assignment, actor.id);
+  }
   return assignment;
 }
 
@@ -224,15 +421,46 @@ async function updateAssignment(id, schoolId, data, actor, ipAddress) {
     });
   }
 
-  const updated = await prisma.assignment.update({ where: { id }, data });
+  const { targets, ...updateFields } = data;
+  let validatedTargets = null;
+  if (targets !== undefined) {
+    validatedTargets = await validateAndDedupeTargets(
+      schoolId,
+      updateFields.subjectId ?? existing.subjectId,
+      targets,
+      actor
+    );
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    await tx.assignment.update({ where: { id }, data: updateFields });
+    if (validatedTargets !== null) {
+      await tx.assignmentTarget.deleteMany({ where: { assignmentId: id } });
+      if (validatedTargets.length > 0) {
+        await tx.assignmentTarget.createMany({
+          data: validatedTargets.map((t) => ({ ...t, assignmentId: id })),
+        });
+      }
+    }
+    return tx.assignment.findUnique({
+      where: { id },
+      include: { targets: true },
+    });
+  });
+
   await logAudit({
     schoolId,
     userId: actor.id,
+    actorRole: actor.role,
     action: 'ASSIGNMENT_UPDATED',
     entityType: 'Assignment',
     entityId: id,
     ipAddress,
   });
+
+  if (existing.status === 'draft' && updated.status === 'published') {
+    await notifyAssignmentCreated(schoolId, updated, actor.id);
+  }
   return updated;
 }
 
@@ -264,17 +492,14 @@ async function submitAssignment(assignmentId, schoolId, data, actor) {
     throw new AppError(403, 'Only students can submit assignments');
   }
   const assignment = await assertSchoolRecord('assignment', assignmentId, schoolId, 'Assignment');
-  if (actor.studentProfile.sectionId !== assignment.sectionId) {
-    throw new AppError(403, 'Assignment is not assigned to your section');
+  const targeted = await isStudentTargeted(assignment, actor.studentProfile);
+  if (!targeted) {
+    throw new AppError(403, 'Assignment is not assigned to you');
   }
   if (assignment.status !== 'published') {
     throw new AppError(400, `Cannot submit to an assignment with status "${assignment.status}"`);
   }
   const now = new Date();
-  const isLate = now > assignment.dueDate;
-  if (isLate && assignment.allowLate === false) {
-    throw new AppError(400, 'Late submissions are not allowed for this assignment');
-  }
   if (data.storedFileId) {
     await assertSchoolRecord('storedFile', data.storedFileId, schoolId, 'StoredFile');
   }
@@ -287,11 +512,30 @@ async function submitAssignment(assignmentId, schoolId, data, actor) {
           studentId: actor.studentProfile.id,
         },
       },
-      select: { id: true, attemptNumber: true },
+      select: { id: true, attemptNumber: true, status: true, resubmissionDueDate: true },
     });
+
+    const isResubmissionAllowedByReturn = existing?.status === 'returned';
+    const effectiveDueDate =
+      isResubmissionAllowedByReturn && existing?.resubmissionDueDate
+        ? existing.resubmissionDueDate
+        : assignment.dueDate;
+    const isLate = now > effectiveDueDate;
+    if (isLate && !isResubmissionAllowedByReturn && assignment.allowLate === false) {
+      throw new AppError(400, 'Late submissions are not allowed for this assignment');
+    }
+
+    if (
+      existing &&
+      existing.status === 'graded' &&
+      (assignment.maxResubmissions === null || assignment.maxResubmissions === undefined || assignment.maxResubmissions === 0)
+    ) {
+      throw new AppError(400, 'Submission has already been graded; resubmission has not been requested');
+    }
 
     const nextAttempt = existing ? existing.attemptNumber + 1 : 1;
     if (
+      !isResubmissionAllowedByReturn &&
       assignment.maxResubmissions !== null &&
       assignment.maxResubmissions !== undefined &&
       existing &&
@@ -589,26 +833,33 @@ async function gradeSubmission(assignmentId, submissionId, schoolId, data, actor
   });
   if (!submission) throw new AppError(404, 'Submission not found');
 
+  const nextStatus = data.status || 'graded';
+  const now = new Date();
   const graded = await prisma.assignmentSubmission.update({
     where: { id: submissionId },
     data: {
       marks: data.marks,
       feedback: data.feedback ?? null,
-      status: data.status || 'graded',
+      status: nextStatus,
+      resubmissionRequestedAt: nextStatus === 'returned' ? now : null,
+      resubmissionDueDate: nextStatus === 'returned' ? (data.resubmissionDueDate ?? null) : null,
       gradedById: actor.id,
-      gradedAt: new Date(),
+      gradedAt: now,
     },
   });
 
   await logAudit({
     schoolId,
     userId: actor.id,
-    action: 'ASSIGNMENT_SUBMISSION_GRADED',
+    actorRole: actor.role,
+    action: nextStatus === 'returned' ? 'ASSIGNMENT_RESUBMISSION_REQUESTED' : 'ASSIGNMENT_SUBMISSION_GRADED',
     entityType: 'AssignmentSubmission',
     entityId: submissionId,
-    metadata: { assignmentId, marks: data.marks },
+    metadata: { assignmentId, marks: data.marks, status: nextStatus },
     ipAddress,
   });
+
+  await notifyAssignmentGraded(schoolId, assignment, graded, actor.id);
 
   return graded;
 }

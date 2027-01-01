@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 const prisma = require('../../config/prisma');
 const env = require('../../config/env');
@@ -8,11 +9,16 @@ const { parsePagination, paginatedResponse } = require('../../utils/pagination')
 const { logAudit } = require('../../utils/audit');
 const { getStorageDriver } = require('./storage');
 const { isAdminRole, isStaffRole } = require('../../constants/roles');
+const { computeAvailabilityStatus } = require('../content-assignments/contentAssignments.service');
+const { ALLOWED_MIME_TYPES, FILE_PURPOSES } = require('./files.schema');
+
+const STAFF_PURPOSES = new Set(['study_material', 'video', 'thumbnail', 'assignment_attachment']);
 
 const ALLOWED_EXTENSIONS = new Map([
   ['application/pdf', ['.pdf']],
   ['image/png', ['.png']],
   ['image/jpeg', ['.jpg', '.jpeg']],
+  ['image/webp', ['.webp']],
   ['text/plain', ['.txt']],
   ['text/csv', ['.csv']],
   ['application/msword', ['.doc']],
@@ -21,6 +27,9 @@ const ALLOWED_EXTENSIONS = new Map([
   ['application/vnd.openxmlformats-officedocument.presentationml.presentation', ['.pptx']],
   ['application/vnd.ms-excel', ['.xls']],
   ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ['.xlsx']],
+  ['video/mp4', ['.mp4', '.m4v']],
+  ['video/webm', ['.webm']],
+  ['video/quicktime', ['.mov']],
 ]);
 
 function sanitizeFilename(raw) {
@@ -33,7 +42,7 @@ function sanitizeFilename(raw) {
 }
 
 function validateMagicBytes(mimeType, buffer) {
-  if (buffer.length === 0) {
+  if (!buffer || buffer.length === 0) {
     throw new AppError(400, 'File cannot be empty');
   }
   if (mimeType === 'application/pdf') {
@@ -50,6 +59,25 @@ function validateMagicBytes(mimeType, buffer) {
     if (buffer.length < 3 || !buffer.subarray(0, 3).equals(sig)) {
       throw new AppError(400, 'File contents do not match declared JPEG type');
     }
+  } else if (mimeType === 'image/webp') {
+    if (
+      buffer.length < 12 ||
+      buffer.subarray(0, 4).toString('ascii') !== 'RIFF' ||
+      buffer.subarray(8, 12).toString('ascii') !== 'WEBP'
+    ) {
+      throw new AppError(400, 'File contents do not match declared WebP type');
+    }
+  } else if (mimeType === 'video/mp4' || mimeType === 'video/quicktime') {
+    const box = buffer.length >= 8 ? buffer.subarray(4, 8).toString('ascii') : '';
+    const validBoxes = mimeType === 'video/mp4' ? ['ftyp'] : ['ftyp', 'moov', 'mdat', 'wide', 'free'];
+    if (!validBoxes.includes(box)) {
+      throw new AppError(400, `File contents do not match declared ${mimeType} video type`);
+    }
+  } else if (mimeType === 'video/webm') {
+    const sig = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
+    if (buffer.length < 4 || !buffer.subarray(0, 4).equals(sig)) {
+      throw new AppError(400, 'File contents do not match declared WebM video type');
+    }
   } else if (
     mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
     mimeType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||
@@ -58,6 +86,21 @@ function validateMagicBytes(mimeType, buffer) {
     const sig = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
     if (buffer.length < 4 || !buffer.subarray(0, 4).equals(sig)) {
       throw new AppError(400, 'File contents do not match declared Office document type');
+    }
+  }
+}
+
+function assertUploadPermission(purpose, actor) {
+  if (!FILE_PURPOSES.includes(purpose)) {
+    throw new AppError(400, `Unsupported file purpose "${purpose}"`);
+  }
+  if (STAFF_PURPOSES.has(purpose)) {
+    if (!isStaffRole(actor.role)) {
+      throw new AppError(403, `Only staff can upload ${purpose} files`);
+    }
+  } else if (purpose === 'assignment_submission') {
+    if (actor.role !== 'student') {
+      throw new AppError(403, 'Only students can upload assignment submission files');
     }
   }
 }
@@ -90,16 +133,7 @@ function decodeBase64Strict(raw) {
 }
 
 async function uploadFile(schoolId, data, actor, ipAddress) {
-  // Role-based purpose validation
-  if (data.purpose === 'study_material') {
-    if (!isStaffRole(actor.role)) {
-      throw new AppError(403, 'Only staff can upload study material files');
-    }
-  } else if (data.purpose === 'assignment_submission') {
-    if (actor.role !== 'student') {
-      throw new AppError(403, 'Only students can upload assignment submission files');
-    }
-  }
+  assertUploadPermission(data.purpose, actor);
 
   const safeName = sanitizeFilename(data.filename);
   const ext = path.extname(safeName).toLowerCase();
@@ -166,6 +200,140 @@ async function uploadFile(schoolId, data, actor, ipAddress) {
   });
 
   return formatFileMetadata(fileRecord);
+}
+
+/**
+ * Streaming binary upload designed for large videos and documents (up to env.maxFileSizeBytes, default 200 MB).
+ * Writes directly to a temp file on disk, computes SHA-256 incrementally, checks magic bytes and school quota.
+ */
+async function uploadFileStream({ schoolId, req, filename, mimeType, purpose, actor, ipAddress }) {
+  assertUploadPermission(purpose, actor);
+
+  if (!ALLOWED_MIME_TYPES.includes(mimeType)) {
+    throw new AppError(400, `Unsupported MIME type "${mimeType}"`);
+  }
+  const safeName = sanitizeFilename(filename);
+  const ext = path.extname(safeName).toLowerCase();
+  const allowedExts = ALLOWED_EXTENSIONS.get(mimeType) || [];
+  if (!allowedExts.includes(ext)) {
+    throw new AppError(400, `File extension "${ext || '(none)'}" is not allowed for ${mimeType}`);
+  }
+
+  const driver = getStorageDriver();
+  if (driver.name !== 'local' || typeof driver.putFromTempFile !== 'function') {
+    throw new AppError(501, 'Streaming upload is currently implemented for local storage driver only');
+  }
+
+  const tmpDir = path.join(driver.getRootDir(), '.tmp');
+  fs.mkdirSync(tmpDir, { recursive: true });
+  const tempPath = path.join(tmpDir, `${crypto.randomUUID()}.upload`);
+  const hash = crypto.createHash('sha256');
+  const headerChunks = [];
+  let headerBytes = 0;
+  let totalBytes = 0;
+
+  try {
+    await new Promise((resolve, reject) => {
+      const out = fs.createWriteStream(tempPath, { flags: 'wx' });
+      let failed = false;
+      const fail = (err) => {
+        if (failed) return;
+        failed = true;
+        out.destroy();
+        reject(err);
+      };
+      req.on('data', (chunk) => {
+        if (failed) return;
+        totalBytes += chunk.length;
+        if (totalBytes > env.maxFileSizeBytes) {
+          req.unpipe(out);
+          req.resume();
+          fail(new AppError(413, `File exceeds maximum allowed size of ${env.maxFileSizeBytes} bytes`));
+          return;
+        }
+        hash.update(chunk);
+        if (headerBytes < 64) {
+          const slice = chunk.subarray(0, 64 - headerBytes);
+          headerChunks.push(slice);
+          headerBytes += slice.length;
+        }
+        if (!out.write(chunk)) {
+          req.pause();
+          out.once('drain', () => req.resume());
+        }
+      });
+      req.on('end', () => {
+        if (!failed) out.end();
+      });
+      req.on('error', fail);
+      req.on('aborted', () => fail(new AppError(400, 'Upload stream was aborted')));
+      out.on('error', fail);
+      out.on('finish', () => {
+        if (!failed) resolve();
+      });
+    });
+
+    if (totalBytes === 0) {
+      throw new AppError(400, 'File cannot be empty');
+    }
+    validateMagicBytes(mimeType, Buffer.concat(headerChunks));
+
+    const sha256 = hash.digest('hex');
+    const storageKey = `${crypto.randomUUID()}${ext}`;
+
+    const fileRecord = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`file_quota:${schoolId}`}, 0))`;
+      const [school, usage] = await Promise.all([
+        tx.school.findUnique({ where: { id: schoolId }, select: { storageLimitMb: true } }),
+        tx.storedFile.aggregate({ where: { schoolId }, _sum: { sizeBytes: true } }),
+      ]);
+      if (!school) throw new AppError(404, 'School not found');
+      const limitBytes = school.storageLimitMb * 1024 * 1024;
+      const usedBytes = usage._sum.sizeBytes || 0;
+      if (usedBytes + totalBytes > limitBytes) {
+        throw new AppError(413, 'School storage quota exceeded');
+      }
+
+      const created = await tx.storedFile.create({
+        data: {
+          schoolId,
+          uploadedById: actor.id,
+          purpose,
+          storageDriver: driver.name,
+          storageKey,
+          originalName: safeName,
+          mimeType,
+          sizeBytes: totalBytes,
+          sha256,
+        },
+      });
+
+      await driver.putFromTempFile(storageKey, tempPath);
+      return created;
+    });
+
+    await logAudit({
+      schoolId,
+      userId: actor.id,
+      actorRole: actor.role,
+      action: 'FILE_UPLOADED',
+      entityType: 'StoredFile',
+      entityId: fileRecord.id,
+      metadata: {
+        purpose: fileRecord.purpose,
+        mimeType: fileRecord.mimeType,
+        sizeBytes: fileRecord.sizeBytes,
+        uploadMode: 'stream',
+      },
+      ipAddress,
+    });
+
+    return formatFileMetadata(fileRecord);
+  } finally {
+    if (fs.existsSync(tempPath)) {
+      fs.unlinkSync(tempPath);
+    }
+  }
 }
 
 async function getSchoolBoardId(schoolId) {
@@ -282,7 +450,7 @@ async function assertCanReadFile(file, schoolId, actor) {
     return;
   }
   if (actor.role === 'teacher') {
-    if (file.purpose === 'study_material') {
+    if (STAFF_PURPOSES.has(file.purpose)) {
       return;
     }
     if (file.purpose === 'assignment_submission') {
@@ -324,10 +492,14 @@ async function assertCanReadFile(file, schoolId, actor) {
     }
     throw new AppError(403, 'Access denied to this file');
   }
-  if (file.purpose === 'study_material' && (actor.role === 'student' || actor.role === 'parent')) {
+  if ((file.purpose === 'study_material' || file.purpose === 'video' || file.purpose === 'thumbnail') && (actor.role === 'student' || actor.role === 'parent')) {
     const linkedMaterials = await prisma.studyMaterial.findMany({
-      where: { storedFileId: file.id, schoolId },
+      where: {
+        schoolId,
+        OR: [{ storedFileId: file.id }, { thumbnailFileId: file.id }],
+      },
       select: {
+        id: true,
         status: true,
         topic: {
           select: {
@@ -349,15 +521,31 @@ async function assertCanReadFile(file, schoolId, actor) {
     }
     if (actor.role === 'student') {
       const studentGradeId = await getStudentGradeLevelId(actor);
-      if (
-        !studentGradeId ||
-        !published.some(
-          (m) =>
-            m.topic.chapter.subject.gradeLevelId === studentGradeId &&
-            m.topic.chapter.subject.gradeLevel.boardId === schoolBoardId
-        )
-      ) {
+      const gradeMatched = published.filter(
+        (m) =>
+          studentGradeId &&
+          m.topic.chapter.subject.gradeLevelId === studentGradeId &&
+          m.topic.chapter.subject.gradeLevel.boardId === schoolBoardId
+      );
+      if (gradeMatched.length === 0) {
         throw new AppError(403, 'Access denied: study material is not assigned to your board or grade level');
+      }
+      const materialIds = gradeMatched.map((m) => m.id);
+      const assignments = await prisma.contentAssignment.findMany({
+        where: { schoolId, contentKind: 'study_material', studyMaterialId: { in: materialIds } },
+      });
+      if (assignments.length > 0) {
+        const now = new Date();
+        const assignedIds = new Set(assignments.map((a) => a.studyMaterialId));
+        const hasOpenMaterial = gradeMatched.some((m) => !assignedIds.has(m.id));
+        const hasAuthorizedAssigned = assignments.some(
+          (a) =>
+            (a.studentId === actor.studentProfile?.id || a.sectionId === actor.studentProfile?.sectionId) &&
+            computeAvailabilityStatus(a, now) === 'active'
+        );
+        if (!hasOpenMaterial && !hasAuthorizedAssigned) {
+          throw new AppError(403, 'Access denied: this material is not assigned to you');
+        }
       }
       return;
     }
@@ -375,6 +563,24 @@ async function assertCanReadFile(file, schoolId, actor) {
       }
       return;
     }
+  }
+  if (file.purpose === 'assignment_attachment' && actor.role === 'student') {
+    const studentId = actor.studentProfile?.id;
+    const sectionId = actor.studentProfile?.sectionId;
+    const linked = await prisma.assignment.findFirst({
+      where: {
+        schoolId,
+        storedFileId: file.id,
+        status: { in: ['published', 'closed'] },
+        OR: [
+          ...(sectionId ? [{ sectionId }] : []),
+          ...(studentId ? [{ targets: { some: { studentId } } }] : []),
+          ...(sectionId ? [{ targets: { some: { sectionId } } }] : []),
+        ],
+      },
+      select: { id: true },
+    });
+    if (linked) return;
   }
   if (file.purpose === 'assignment_submission' && actor.role === 'parent') {
     const { studentIds } = await getParentLinkedScopes(actor.id, schoolId);
@@ -402,8 +608,17 @@ async function downloadFile(id, schoolId, actor) {
     throw new AppError(403, 'File failed security scan and is quarantined');
   }
   const driver = getStorageDriver(file.storageDriver);
+  if (typeof driver.stat === 'function' && typeof driver.createReadStream === 'function') {
+    const stat = await driver.stat(file.storageKey);
+    return {
+      file,
+      sizeBytes: stat.size,
+      buffer: null,
+      createStream: (opts) => driver.createReadStream(file.storageKey, opts),
+    };
+  }
   const buffer = await driver.get(file.storageKey);
-  return { file, buffer };
+  return { file, sizeBytes: buffer.length, buffer, createStream: null };
 }
 
 async function updateFileScanStatus(id, schoolId, data, actor, ipAddress) {
@@ -456,10 +671,12 @@ async function deleteFile(id, schoolId, actor, ipAddress) {
 
 module.exports = {
   uploadFile,
+  uploadFileStream,
   listFiles,
   getFileMetadata,
   downloadFile,
   updateFileScanStatus,
   deleteFile,
   sanitizeFilename,
+  validateMagicBytes,
 };

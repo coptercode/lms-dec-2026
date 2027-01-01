@@ -321,14 +321,14 @@ describe('Integration G/H/I: Assignments, Attendance, Timetable, and Database In
   });
 
   describe('I. Database Integration, Constraints, Rollback, and Cleanup', () => {
-    it('confirms active database is lms_test and all 78 tables exist', async () => {
+    it('confirms active database is lms_test and all 79 tables exist', async () => {
       const dbRow = await prisma.$queryRawUnsafe('SELECT current_database() AS db');
       assert.equal(dbRow[0].db, 'lms_test');
 
       const tableRows = await prisma.$queryRawUnsafe(
         "SELECT count(*)::int AS cnt FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'"
       );
-      assert.equal(tableRows[0].cnt, 78);
+      assert.equal(tableRows[0].cnt, 79);
     });
 
     it('enforces unique constraints and foreign key constraints in PostgreSQL', async () => {
