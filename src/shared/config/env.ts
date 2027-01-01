@@ -49,7 +49,10 @@ const envSchema = z
       .default('false')
       .transform((v) => v === 'true'),
     EXPIRED_ATTEMPTS_CRON: z.string().min(1).default('*/1 * * * *'),
-    AI_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
+    AI_PROVIDER: z.enum(['mock', 'gemini', 'disabled']).default('mock'),
+    GEMINI_API_KEY: z.string().trim().min(1).optional(),
+    GEMINI_MODEL: z.string().trim().min(1).optional(),
+    GEMINI_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
     VIDEO_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
     AI_DAILY_LIMIT_PER_STUDENT: z.coerce.number().int().positive().default(50),
     AI_DAILY_LIMIT_PER_SCHOOL: z.coerce.number().int().positive().default(500),
@@ -69,6 +72,18 @@ const envSchema = z
       }),
   })
   .superRefine((data, ctx) => {
+    if (data.AI_PROVIDER === 'gemini') {
+      for (const field of ['GEMINI_API_KEY', 'GEMINI_MODEL'] as const) {
+        if (!data[field]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [field],
+            message: `${field} is required when Gemini is enabled.`,
+          });
+        }
+      }
+    }
+
     if (data.NODE_ENV === 'production' && data.AI_PROVIDER === 'mock') {
       ctx.addIssue({
         code: 'custom',

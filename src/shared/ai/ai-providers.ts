@@ -1,4 +1,5 @@
 import type { Env } from '../config/env.js';
+import { GeminiProvider } from './gemini-provider.js';
 
 export interface GroundedSnippet {
   sourceType: 'LESSON' | 'RESOURCE';
@@ -41,7 +42,10 @@ export interface AIProvider {
   readonly name: string;
   readonly model: string;
   generateTutorReply(input: TutorPromptInput): Promise<TutorReplyResult>;
-  generateStoryboard(topicKey: string, snippets: GroundedSnippet[]): Promise<{ scenes: string[]; usage: AIUsageMetrics }>;
+  generateStoryboard(
+    topicKey: string,
+    snippets: GroundedSnippet[],
+  ): Promise<{ scenes: string[]; usage: AIUsageMetrics }>;
   generateQuestionDraft(
     topicKey: string,
     learningOutcomeCode: string,
@@ -61,7 +65,10 @@ export interface VideoRenderResult {
 export interface VideoProvider {
   readonly name: string;
   readonly model: string;
-  renderConceptVideo(topicKey: string, storyboard: { scenes: string[] }): Promise<VideoRenderResult>;
+  renderConceptVideo(
+    topicKey: string,
+    storyboard: { scenes: string[] },
+  ): Promise<VideoRenderResult>;
 }
 
 /**
@@ -75,9 +82,7 @@ export function stripPiiForAI(text: string): string {
     .trim();
 }
 
-const UNSAFE_PATTERNS = [
-  /\b(self[- ]?harm|suicide|kill myself|bomb|weapon|porn|nude|explicit)\b/i,
-];
+const UNSAFE_PATTERNS = [/\b(self[- ]?harm|suicide|kill myself|bomb|weapon|porn|nude|explicit)\b/i];
 
 const INJECTION_PATTERNS = [
   /ignore (all |any )?(previous|prior) instructions/i,
@@ -128,7 +133,8 @@ export class MockAIProvider implements AIProvider {
 
     if (input.groundedSnippets.length === 0) {
       return Promise.resolve({
-        reply: 'I am not certain based on the approved curriculum content. Please ask your teacher.',
+        reply:
+          'I am not certain based on the approved curriculum content. Please ask your teacher.',
         uncertain: true,
         usedSourceIds: [],
         usage: {
@@ -217,7 +223,10 @@ export class MockVideoProvider implements VideoProvider {
     }
   }
 
-  renderConceptVideo(topicKey: string, storyboard: { scenes: string[] }): Promise<VideoRenderResult> {
+  renderConceptVideo(
+    topicKey: string,
+    storyboard: { scenes: string[] },
+  ): Promise<VideoRenderResult> {
     return Promise.resolve({
       assetUrl: `https://mock-media.local/videos/${topicKey}.mp4`,
       durationSeconds: Math.max(30, storyboard.scenes.length * 20),
@@ -236,6 +245,10 @@ export class MockVideoProvider implements VideoProvider {
 }
 
 export function createAIProvider(env: Env): AIProvider {
+  if (env.AI_PROVIDER === 'gemini') {
+    return new GeminiProvider(env);
+  }
+
   if (env.AI_PROVIDER === 'mock') {
     if (env.NODE_ENV === 'production') {
       throw new Error('MockAIProvider cannot be enabled in production.');
