@@ -2,16 +2,16 @@
 
 @theme {
   --font-sans: "Inter", "Noto Sans Tamil", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --color-lms-primary: #14213D;
-  --color-lms-primary-hover: #0f1930;
-  --color-lms-secondary: #F4EDED;
-  --color-lms-accent: #FF6B5B;
-  --color-lms-accent-hover: #f25746;
-  --color-lms-bg: #F4EDED;
+  --color-lms-primary: #1f3d2b;
+  --color-lms-primary-hover: #163223;
+  --color-lms-secondary: #e8dcc4;
+  --color-lms-accent: #8b5cf6;
+  --color-lms-accent-hover: #7c4de5;
+  --color-lms-bg: #f7f4eb;
   --color-lms-card: #FFFFFF;
-  --color-lms-text: #14213D;
-  --color-lms-muted: #64748B;
-  --color-lms-border: #E2DADA;
+  --color-lms-text: #1f3528;
+  --color-lms-muted: #667469;
+  --color-lms-border: #ded5c2;
   --color-lms-success: #16A34A;
   --color-lms-warning: #F59E0B;
   --color-lms-error: #DC2626;
@@ -20,16 +20,16 @@
 
 :root {
   color-scheme: light;
-  --lms-primary: #14213D;
-  --lms-primary-hover: #0f1930;
-  --lms-secondary: #F4EDED;
-  --lms-accent: #FF6B5B;
-  --lms-accent-hover: #f25746;
-  --lms-bg: #F4EDED;
+  --lms-primary: #1f3d2b;
+  --lms-primary-hover: #163223;
+  --lms-secondary: #e8dcc4;
+  --lms-accent: #8b5cf6;
+  --lms-accent-hover: #7c4de5;
+  --lms-bg: #f7f4eb;
   --lms-card: #FFFFFF;
-  --lms-text: #14213D;
-  --lms-muted: #64748B;
-  --lms-border: #E2DADA;
+  --lms-text: #1f3528;
+  --lms-muted: #667469;
+  --lms-border: #ded5c2;
   --lms-success: #16A34A;
   --lms-warning: #F59E0B;
   --lms-error: #DC2626;
@@ -202,4 +202,149 @@ main table thead th {
 @keyframes qg-dash-flow {
   from { stroke-dashoffset: 44; }
   to { stroke-dashoffset: 0; }
+}
+
+/* Indigo and teal theme: replaces the colors written directly in components */
+.bg-\[\#0f1930\] { background-color: #14123A; }
+.bg-\[\#14213D\] { background-color: #1E1B4B; }
+.bg-\[\#14213D\]\/50 { background-color: color-mix(in srgb, #1E1B4B 50%, transparent); }
+.bg-\[\#14213D\]\/80 { background-color: color-mix(in srgb, #1E1B4B 80%, transparent); }
+.bg-\[\#E2DADA\] { background-color: #E2E4F0; }
+.bg-\[\#F4EDED\] { background-color: #F5F6FB; }
+.bg-\[\#FAF7F7\] { background-color: #FAFAFE; }
+.bg-\[\#FF6B5B\] { background-color: #0F766E; }
+.bg-\[\#FF6B5B\]\/15 { background-color: color-mix(in srgb, #0F766E 15%, transparent); }
+.bg-\[\#FFF0E5\] { background-color: #ECFDF5; }
+.border-\[\#14213D\] { border-color: #1E1B4B; }
+.border-\[\#E2DADA\] { border-color: #E2E4F0; }
+.border-\[\#EAE3E3\] { border-color: #E2E4F0; }
+.border-\[\#EFEAEA\] { border-color: #E9EBF5; }
+.border-\[\#FDE0C8\] { border-color: #C7EBDD; }
+.border-\[\#FF6B5B\] { border-color: #0F766E; }
+.border-\[\#FF6B5B\]\/35 { border-color: color-mix(in srgb, #0F766E 35%, transparent); }
+.ring-\[\#FF6B5B\]\/20 { --tw-ring-color: color-mix(in srgb, #0F766E 20%, transparent); }
+.text-\[\#14213D\] { color: #1E1B4B; }
+.text-\[\#14213D\]\/70 { color: color-mix(in srgb, #1E1B4B 70%, transparent); }
+.text-\[\#14213D\]\/75 { color: color-mix(in srgb, #1E1B4B 75%, transparent); }
+.text-\[\#14213D\]\/80 { color: color-mix(in srgb, #1E1B4B 80%, transparent); }
+.text-\[\#C2410C\] { color: #0F766E; }
+.text-\[\#F4EDED\] { color: #F5F6FB; }
+.text-\[\#F4EDED\]\/70 { color: color-mix(in srgb, #F5F6FB 70%, transparent); }
+.text-\[\#F4EDED\]\/75 { color: color-mix(in srgb, #F5F6FB 75%, transparent); }
+.text-\[\#F4EDED\]\/80 { color: color-mix(in srgb, #F5F6FB 80%, transparent); }
+.text-\[\#F4EDED\]\/90 { color: color-mix(in srgb, #F5F6FB 90%, transparent); }
+.text-\[\#FF6B5B\] { color: #0F766E; }
+.hover\:bg-\[\#F4EDED\]:hover { background-color: #F5F6FB; }
+.hover\:bg-\[\#FFF0E5\]:hover { background-color: #ECFDF5; }
+.hover\:border-\[\#FF6B5B\]:hover { border-color: #0F766E; }
+.hover\:text-\[\#14213D\]:hover { color: #1E1B4B; }
+[fill="#14213D" i] { fill: #1E1B4B; }
+[stroke="#14213D" i] { stroke: #1E1B4B; }
+[fill="#FF6B5B" i] { fill: #0F766E; }
+[stroke="#FF6B5B" i] { stroke: #0F766E; }
+[fill="#EFEAEA" i] { fill: #E9EBF5; }
+[stroke="#EFEAEA" i] { stroke: #E9EBF5; }
+.bg-\[\#FF6B5B\].text-\[\#14213D\] { color: #FFFFFF; }
+.auth-hero-bg { background: linear-gradient(150deg, #1E1B4B, #312E81) !important; }
+.auth-hero-bg .text-\[\#FF6B5B\] { color: #5EEAD4; }
+
+/* Hover effects: textbook page fold, marker stroke, path glow */
+main [role="button"] { position: relative; cursor: pointer; }
+main [role="button"]::after {
+  content: ""; position: absolute; top: 0; right: 0; width: 0; height: 0;
+  border-radius: 0 0 0 8px;
+  background: linear-gradient(225deg, #F5F6FB 50%, #0F766E 50%);
+  transition: width .22s ease, height .22s ease;
+}
+main [role="button"]:focus-visible::after { width: 26px; height: 26px; }
+
+nav[aria-label="Role Navigation"] button {
+  background-image: linear-gradient(transparent 62%, rgb(45 212 191 / .35) 62%);
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  transition: background-size .28s ease, padding-left .2s ease;
+}
+nav[aria-label="Role Navigation"] button:focus-visible { background-size: 100% 100%; }
+
+main ol li button span:first-child { transition: transform .2s ease, box-shadow .2s ease; }
+
+@media (hover: hover) {
+  main [role="button"]:hover::after { width: 26px; height: 26px; }
+  nav[aria-label="Role Navigation"] button:hover { background-size: 100% 100%; }
+  main ol li button:hover span:first-child {
+    transform: rotate(-8deg) scale(1.12);
+    box-shadow: 0 0 0 6px rgb(15 118 110 / .18);
+  }
+  main table tbody tr:hover { box-shadow: inset 4px 0 0 #0F766E; background-color: #F0FDFA; }
+}
+
+/* Notebook identity: ink-blue cover, index tabs, squared paper, stacked pages */
+main h1, main h2 { font-family: "Bricolage Grotesque", "Noto Sans Tamil", sans-serif; letter-spacing: -.01em; }
+main {
+  background-image: linear-gradient(rgb(30 27 75 / .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(30 27 75 / .045) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+main .rounded-2xl.border { border-radius: 6px 16px 16px 6px; box-shadow: 4px 4px 0 #E2E4F0; }
+
+/* Sidebar as the notebook cover (desktop and mobile drawer) */
+div:has(> nav[aria-label="Role Navigation"]),
+div:has(> nav[aria-label="Role Navigation"])> div,
+nav[aria-label="Role Navigation"] { background-color: #1f3d2b !important; border-color: #315943 !important; }
+div:has(> nav[aria-label="Role Navigation"]) :is(button, span, p, h1, h2, svg) { color: #E0E7FF; }
+div:has(> nav[aria-label="Role Navigation"]) span[class*="rounded-full"] { background-color: #312E81; }
+div:has(> nav[aria-label="Role Navigation"]) button:hover { background-color: #312E81; }
+nav[aria-label="Role Navigation"] button.bg-\[\#14213D\] {
+  background-color: #F5F6FB !important;
+  border-radius: 999px 0 0 999px;
+  margin-right: -10px; width: calc(100% + 10px);
+  box-shadow: inset 5px 0 0 #8b5cf6;
+}
+nav[aria-label="Role Navigation"] button.bg-\[\#14213D\] :is(span, svg),
+nav[aria-label="Role Navigation"] button.bg-\[\#14213D\] { color: #1E1B4B; }
+
+/* Student cover and shared navigation */
+.study-cover {
+  display:grid;grid-template-columns:minmax(0,1fr) 220px;align-items:center;
+  gap:1rem;position:relative;isolation:isolate;overflow:hidden;
+  padding:clamp(1.35rem,3vw,3rem);border-radius:1.65rem;color:white;
+  background:radial-gradient(ellipse at 100% 100%,#8b5cf6,transparent 55%),linear-gradient(118deg,#163223,#1f3d2b);
+  box-shadow:0 14px 32px -20px #18295d88;
+}
+.study-cover::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(#fff4 1px,transparent 1px) 0 0/18px 18px;
+  mask-image:linear-gradient(90deg,transparent 35%,black);
+}
+.study-meta {font-size:.78rem;color:#99f6e4;font-weight:600;letter-spacing:.035em}
+.study-cover h1 {font:700 clamp(1.8rem,3vw,3.15rem)/1.2 "Bricolage Grotesque","Noto Sans Tamil",sans-serif;overflow-wrap:anywhere;margin:.55rem 0}
+.study-primary,.study-plan {display:inline-flex;align-items:center;gap:.55rem;border-radius:14px;font-weight:600;font-size:.86rem;padding:.8rem 1rem;min-height:44px;border:1px solid #ffffff60}
+.study-primary {background:#a3f5e1;color:#102240}
+.study-plan {background:#ffffff12}
+.study-orbit {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:180px;font-size:.75rem}
+.study-orbit strong {font-size:2rem;line-height:1.25}
+.study-orbit svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.study-stars {transform-origin:center}
+.course-tile {padding:1rem;border:1px solid #dbe5ef;border-left:4px solid #0f766e;border-radius:1rem;background:linear-gradient(115deg,#f2fcfa,white)}
+.course-tile:nth-child(even) {border-left-color:#5548b9;background:linear-gradient(115deg,#f3f2ff,white)}
+aside[aria-label="Portal"] {border-right:1px solid #dfe6f2;box-shadow:6px 0 28px -18px #13245c44}
+nav[aria-label="Role Navigation"] button {min-height:40px}
+nav[aria-label="Role Navigation"] [aria-current] {background:linear-gradient(110deg,#1d2857,#34358a);box-shadow:inset 4px 0 #55dfc3,0 5px 14px -7px #16235d}
+.study-cover button:focus-visible {outline:3px solid white;outline-offset:4px}
+@keyframes portal-arrive {from{opacity:0;transform:translateY(8px)}}
+@keyframes orbit-turn {to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.low-bandwidth):not(.reduced-motion) .portal-view {animation:portal-arrive .25s ease-out}
+  html:not(.low-bandwidth):not(.reduced-motion) .study-stars {animation:orbit-turn 38s linear infinite}
+  .study-orbit:is(:hover,:focus-visible) .study-stars {animation-play-state:paused!important}
+  .course-tile,.study-primary,.study-plan {transition:transform .2s,box-shadow .2s}
+  @media (hover:hover) {
+    html:not(.low-bandwidth):not(.reduced-motion) :is(.course-tile,.study-primary,.study-plan):hover {transform:translateY(-3px);box-shadow:0 9px 20px -10px #101d46aa}
+  }
+}
+@media(max-width:730px) {
+  .study-cover {grid-template-columns:1fr}
+  .study-orbit {flex-direction:row;gap:.75rem;justify-content:start;min-height:44px;border-top:1px solid #ffffff40;padding-top:.65rem}
+  .study-orbit strong {font-size:1.25rem}
+  .study-orbit svg {display:none}
 }
