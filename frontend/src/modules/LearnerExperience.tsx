@@ -61,7 +61,269 @@ function AssignmentDetail({assignment:a}:{assignment:Dict}) {
 function Calendar(){const l=useLoad("/calendar/events");return <div className="space-y-3"><ErrorText text={l.error}/>{l.loading?<p>Loading calendar…</p>:!rows(l.value,"events").length?<p className="card">No scheduled events.</p>:rows(l.value,"events").map(e=><div key={e.id} className="card flex flex-wrap items-center gap-4"><div className="ws-date"><b>{new Date(e.startAt).toLocaleDateString(undefined,{day:"numeric"})}</b><span>{new Date(e.startAt).toLocaleDateString(undefined,{month:"short"})}</span></div><div className="flex-1"><h3 className="font-semibold">{e.title}</h3><p>{e.subtitle}</p><p className="text-sm text-slate-500">{new Date(e.startAt).toLocaleString()}</p></div><span className="ws-chip">{String(e.type).replaceAll("_"," ")}</span>{e.type==="LIVE_CLASS"&&safeLink(e.meetingUrl)&&<a className="btn" href={safeLink(e.meetingUrl)} target="_blank" rel="noreferrer">Open meeting</a>}</div>)}</div>}
 function Messages(){return <BrowserList path="/communication/channels" detail={r=><Channel channel={r}/>}/>;}
 function Channel({channel}:{channel:Dict}){const path="/communication/channels/"+encodeURIComponent(channel.id)+"/messages",l=useLoad(path);return <div className="space-y-3"><div className="card"><h2 className="font-display text-xl">{channel.title??channel.name??channel.type}</h2><p>Messages are moderated by the school before they become visible to others.</p></div><ErrorText text={l.error}/><button className="ws-secondary" onClick={l.reload}>Refresh messages</button>{rows(l.value,"messages").map(m=><article key={m.id} className="card"><b>{m.sender?.fullName??m.author?.fullName??"Channel message"}</b><p className="whitespace-pre-wrap">{m.body}</p><span className="ws-chip">{m.status??m.moderationStatus}</span></article>)}<TextAction title="Send a message" placeholder="Write to this channel" submit={async body=>{await request(path,"POST",{body});l.reload()}}/></div>}
-function Tutor(){const [topic,setTopic]=useState(""),[question,setQuestion]=useState(""),[reply,setReply]=useState<unknown>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);const plan=useLoad("/ai/assistant/study-plan");const [choosing,setChoosing]=useState(false),[version,setVersion]=useState("");const syllabi=useLoad("/curriculum/syllabi?page=1&pageSize=100");return <div className="space-y-4"><form className="card space-y-3" onSubmit={async e=>{e.preventDefault();setBusy(true);setError("");try{setReply(await request("/ai/tutor/ask","POST",{topicKey:topic,question}));setQuestion("")}catch(e){setError((e as Error).message)}finally{setBusy(false)}}}><h2 className="font-display text-xl">Curriculum tutor</h2><p>Choose an unlocked topic to ask a question.</p><button type="button" className="ws-secondary" onClick={()=>setChoosing(v=>!v)}>{topic?"Change selected topic":"Choose topic"}</button>{choosing&&<><ErrorText text={syllabi.error}/><select className="field" value={version} onChange={e=>setVersion(e.target.value)}><option value="">Choose subject</option>{rows(syllabi.value).map(r=><option key={r.id} value={r.id}>{r.title??r.subjectName??"Subject"}</option>)}</select>{version&&<SyllabusTopics id={version} onSelect={t=>{setTopic(t.topicKey);setChoosing(false)}}/>}</>}<label>Question<textarea className="field py-2" rows={4} required minLength={2} maxLength={2000} value={question} onChange={e=>setQuestion(e.target.value)}/></label><ErrorText text={error}/><button className="btn" disabled={busy||!topic}>{busy?"Asking…":"Ask tutor"}</button></form>{reply!==undefined&&<Records value={reply}/>}<h2 className="font-display text-xl">Study plan</h2><ErrorText text={plan.error}/>{plan.loading?<p>Loading study plan…</p>:<Records value={plan.value}/>}</div>}
+function TutorAnswer({value}:{value:unknown}) {
+  const outer = record(value);
+  const message = record(outer.message ?? outer);
+  const answer = typeof message.reply === "string"
+    ? message.reply
+    : "No explanation was returned. Please try again.";
+
+  const citations = rows(message.citationsJson);
+
+  return (
+    <div className="space-y-4">
+      <div className="whitespace-pre-wrap break-words leading-relaxed text-slate-700">
+        {answer.split(/(\*\*[^*\n]+\*\*)/g).map((part,i)=>
+          part.startsWith("**") && part.endsWith("**")
+            ? <strong key={i}>{part.slice(2,-2)}</strong>
+            : <span key={i}>{part}</span>
+        )}
+      </div>
+
+      {message.blockedReason && (
+        <div role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          This request could not be answered safely.
+          Please ask your teacher for assistance.
+        </div>
+      )}
+
+      {message.uncertain && (
+        <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          The tutor is uncertain about this explanation.
+          Please verify it with your lesson or teacher.
+        </div>
+      )}
+
+      {citations.length > 0 && (
+        <div className="border-t border-slate-200 pt-3 space-y-2">
+          <h4 className="text-sm font-semibold text-slate-600">
+            Learning sources
+          </h4>
+          {citations.map((source,i)=>(
+            <div key={i} className="rounded-xl border border-slate-200 bg-white p-3">
+              <p className="font-medium text-sm">
+                {String(source.title ?? "Curriculum material")}
+              </p>
+              <p className="text-xs text-slate-500">
+                {source.sourceType === "LESSON" ? "Lesson" : "Learning resource"}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <p className="text-xs text-slate-500">
+        AI-generated explanation. Verify important information with your teacher.
+      </p>
+    </div>
+  );
+}
+
+function Tutor() {
+  const [topic,setTopic] = useState("");
+  const [topicTitle,setTopicTitle] = useState("");
+  const [question,setQuestion] = useState("");
+  const [error,setError] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [choosing,setChoosing] = useState(false);
+  const [version,setVersion] = useState("");
+  const [conversation,setConversation] = useState<
+    {question:string;response:unknown}[]
+  >([]);
+  const [pending,setPending] = useState("");
+
+  const plan = useLoad("/ai/assistant/study-plan");
+  const syllabi = useLoad("/curriculum/syllabi?page=1&pageSize=100");
+  const bottom = useRef<HTMLDivElement>(null);
+
+  useEffect(()=>{
+    bottom.current?.scrollIntoView({block:"nearest"});
+  },[conversation,pending]);
+
+  async function ask(e:FormEvent) {
+    e.preventDefault();
+    const text = question.trim();
+    if(busy || !topic || text.length < 2) return;
+
+    setBusy(true);
+    setError("");
+    setPending(text);
+
+    try {
+      const response = await request("/ai/tutor/ask","POST",{
+        topicKey:topic,
+        question:text
+      });
+
+      setConversation(previous=>[
+        ...previous,
+        {question:text,response}
+      ]);
+
+      setQuestion("");
+    } catch(e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+      setPending("");
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <section className="card space-y-4">
+        <div className="rounded-2xl bg-teal-900 p-5 text-white">
+          <p className="text-xs uppercase tracking-widest text-teal-200">
+            LearnSphere AI
+          </p>
+          <h2 className="font-display text-2xl font-semibold mt-1">
+            Your personal learning tutor
+          </h2>
+          <p className="mt-2 text-sm text-teal-100">
+            Explore concepts, clarify doubts and learn at your own pace.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
+          <div>
+            <p className="text-xs font-semibold uppercase text-slate-500">
+              Current learning topic
+            </p>
+            <p className="font-semibold text-teal-900">
+              {topicTitle || "No topic selected"}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="ws-secondary"
+            disabled={busy}
+            onClick={()=>setChoosing(v=>!v)}
+          >
+            {topic ? "Change topic" : "Choose topic"}
+          </button>
+        </div>
+
+        {choosing && (
+          <div className="space-y-3">
+            <ErrorText text={syllabi.error}/>
+            <select
+              className="field"
+              value={version}
+              disabled={busy}
+              onChange={e=>setVersion(e.target.value)}
+            >
+              <option value="">Choose subject</option>
+              {rows(syllabi.value).map(r=>(
+                <option key={r.id} value={r.id}>
+                  {r.title ?? r.subjectName ?? "Subject"}
+                </option>
+              ))}
+            </select>
+
+            {version && (
+              <SyllabusTopics id={version} onSelect={t=>{
+                if(busy) return;
+                if(topic !== t.topicKey) {
+                  setConversation([]);
+                  setQuestion("");
+                  setError("");
+                }
+                setTopic(t.topicKey);
+                setTopicTitle(String(t.title ?? "Selected topic"));
+                setChoosing(false);
+              }}/>
+            )}
+          </div>
+        )}
+
+        <div className="min-h-48 max-h-[560px] overflow-y-auto space-y-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          {!conversation.length && !pending && (
+            <div className="py-8 text-center space-y-2">
+              <h3 className="font-display text-xl text-teal-900">
+                What would you like to learn today?
+              </h3>
+              <p className="text-sm text-slate-500">
+                Choose an unlocked topic and ask your first question.
+              </p>
+            </div>
+          )}
+
+          {conversation.map((turn,i)=>(
+            <div key={i} className="space-y-3">
+              <div className="flex justify-end">
+                <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-teal-800 px-4 py-3 text-white whitespace-pre-wrap break-words">
+                  {turn.question}
+                </div>
+              </div>
+
+              <article className="rounded-2xl rounded-tl-sm border border-slate-200 bg-white p-4">
+                <h3 className="mb-3 text-sm font-semibold text-teal-800">
+                  LearnSphere Tutor
+                </h3>
+                <TutorAnswer value={turn.response}/>
+              </article>
+            </div>
+          ))}
+
+          {pending && (
+            <div className="space-y-3">
+              <div className="flex justify-end">
+                <div className="max-w-[85%] rounded-2xl bg-teal-800 px-4 py-3 text-white break-words whitespace-pre-wrap">
+                  {pending}
+                </div>
+              </div>
+              <div role="status" className="rounded-xl bg-white p-4 text-sm text-teal-800">
+                Preparing your explanation...
+              </div>
+            </div>
+          )}
+
+          <div ref={bottom}/>
+        </div>
+
+        <form className="space-y-3" onSubmit={ask}>
+          <label className="block text-sm font-semibold">
+            Ask your tutor
+            <textarea
+              className="field mt-2 py-3"
+              rows={3}
+              required
+              minLength={2}
+              maxLength={2000}
+              disabled={busy || !topic}
+              placeholder="Explain a concept, give an example or clarify a doubt..."
+              value={question}
+              onChange={e=>setQuestion(e.target.value)}
+            />
+          </label>
+
+          <ErrorText text={error}/>
+
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs text-slate-500">
+              {question.length}/2000 characters
+            </span>
+            <button
+              className="btn"
+              disabled={busy || !topic || question.trim().length < 2}
+            >
+              {busy ? "Thinking..." : "Ask tutor"}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="font-display text-xl">Your study plan</h2>
+        <ErrorText text={plan.error}/>
+        {plan.loading
+          ? <p>Loading study plan...</p>
+          : <Records value={plan.value}/>
+        }
+      </section>
+    </div>
+  );
+}
 function Guardian(){const l=useLoad("/guardian-links/learners");const [id,setId]=useState("");const [summary,setSummary]=useState<unknown>(),[error,setError]=useState("");return <div className="space-y-3"><ErrorText text={l.error||error}/><List items={rows(l.value,"learners","items").map(r=>({...r,id:r.student?.id??r.studentUserId,name:r.student?.fullName??r.fullName}))} select={r=>{setId(r.id);setSummary(undefined)}}/>{id&&<div className="card flex gap-2 flex-wrap">{[["Overview","/dashboards/parent/"],["Video","/video-learning/parent/","/summary"],["Library","/library/parent/","/summary"],["Exams","/examinations/parent/","/summary"],["Course progress","/course-completion/parent/","/overview"],["Attendance","/attendance/students/"]].map(([name,path,suffix])=><button className="ws-secondary" key={name} onClick={async()=>{try{setError("");setSummary(await request(path+encodeURIComponent(id)+(suffix??"")))}catch(e){setError((e as Error).message)}}}>{name}</button>)}</div>}<Records value={summary}/></div>}
 
 function Exams(){const l=useLoad("/examinations/exams"),mine=useLoad("/examinations/sessions/mine");const [session,setSession]=useState<Dict>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
