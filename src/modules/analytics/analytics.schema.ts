@@ -109,6 +109,14 @@ export const AnalyticsQuerySchema = z.object({
   subjectId: z.uuid().optional(),
 });
 
+export const PerformanceAnalyticsQuerySchema = z.object({
+  schoolId: z.uuid().optional(),
+  syllabusVersionId: z.uuid().optional(),
+  subjectId: z.uuid().optional(),
+  sectionId: z.uuid().optional(),
+  studentUserId: z.uuid().optional(),
+});
+
 export const IdParamSchema = z.object({ id: z.uuid() });
 export const StudentIdParamSchema = z.object({ studentUserId: z.uuid() });
 export const TokenParamSchema = z.object({ token: z.string().min(10) });
@@ -148,6 +156,15 @@ openApiRegistry.registerPath({
   summary: 'Analytics summary following school attempt policy (video completion is not mastery)',
   security: [{ bearerAuth: [] }],
   responses: { 200: { description: 'Analytics summary' }, ...errorResponses },
+});
+
+openApiRegistry.registerPath({
+  method: 'get',
+  path: '/api/v1/analytics/performance',
+  tags: ['Dashboards & Analytics'],
+  summary: 'Comprehensive teacher/coordinator performance analytics (marks, attendance, learning progress, weak topics, draft revision suggestions, gated prediction)',
+  security: [{ bearerAuth: [] }],
+  responses: { 200: { description: 'Performance analytics dashboard payload' }, ...errorResponses },
 });
 
 openApiRegistry.registerPath({

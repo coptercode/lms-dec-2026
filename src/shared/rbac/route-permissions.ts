@@ -177,6 +177,7 @@ export const ROUTE_PERMISSION_MANIFEST: ReadonlyArray<RoutePermissionEntry> = [
   { method: 'GET', path: '/api/v1/dashboards/parent/:studentUserId', allowed: 'Consented PARENT; COORD/ADMIN (own school)', provingTest: 'phase6b.test.ts; route-permission-manifest.test.ts' },
   { method: 'GET', path: '/api/v1/dashboards/teacher', allowed: 'TEACHER (own active allocations only)', provingTest: 'phase6b.test.ts' },
   { method: 'GET', path: '/api/v1/analytics/summary', allowed: 'Allocated TEACHER; COORD/ADMIN (own school)', provingTest: 'phase6b.test.ts; route-permission-manifest.test.ts' },
+  { method: 'GET', path: '/api/v1/analytics/performance', allowed: 'Allocated TEACHER; COORD/ADMIN (own school); school-scoped SUPER_ADMIN', provingTest: 'ai-performance-analytics.test.ts; route-permission-manifest.test.ts' },
   { method: 'GET', path: '/api/v1/exports/downloads/:token', allowed: 'Short-lived signed download token (unexpired only)', provingTest: 'phase6b.test.ts' },
   { method: 'POST', path: '/api/v1/exports/', allowed: 'TEACHER / COORD / ADMIN + recent reauth (requester-scoped rows)', provingTest: 'phase6b.test.ts' },
   { method: 'GET', path: '/api/v1/exports/:id/download-url', allowed: 'Requester or own-school COORD/ADMIN (rechecked at download)', provingTest: 'phase6b.test.ts' },

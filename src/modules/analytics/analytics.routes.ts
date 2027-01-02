@@ -14,6 +14,7 @@ import {
   CreatePracticalBodySchema,
   GradePracticalBodySchema,
   IdParamSchema,
+  PerformanceAnalyticsQuerySchema,
   PortfolioFeedbackBodySchema,
   StudentIdParamSchema,
   TokenParamSchema,
@@ -71,6 +72,14 @@ export function createAnalyticsRouters(
       res.status(200).json(
         await service.getAnalyticsSummary(getAuth(req), query.syllabusVersionId, query.subjectId),
       );
+    } catch (err) {
+      next(err);
+    }
+  });
+  analyticsRouter.get('/performance', async (req, res, next) => {
+    try {
+      const query = PerformanceAnalyticsQuerySchema.parse(req.query);
+      res.status(200).json(await service.getPerformanceAnalytics(getAuth(req), query));
     } catch (err) {
       next(err);
     }

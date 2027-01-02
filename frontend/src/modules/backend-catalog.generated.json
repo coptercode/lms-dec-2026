@@ -41,7 +41,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 82
+    "line": 81
   },
   {
     "method": "GET",
@@ -51,49 +51,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 104
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/auth/register",
-    "allowed": "Public (strict rate limit; self-registration)",
-    "test": "identity.test.ts",
-    "body": {
-      "type": "object",
-      "fields": {
-        "pathway": {
-          "type": "enum",
-          "options": [
-            "STUDENT",
-            "FACULTY",
-            "PARENT"
-          ]
-        },
-        "fullName": {
-          "type": "string",
-          "min": 2,
-          "max": 120
-        },
-        "email": {
-          "type": "email"
-        },
-        "password": {
-          "type": "string",
-          "min": 10,
-          "max": 200
-        },
-        "phone": {
-          "type": "string",
-          "min": 6,
-          "max": 30,
-          "optional": true
-        }
-      }
-    },
-    "raw": false,
-    "stepUp": false,
-    "source": "src/modules/identity/identity.routes.ts",
-    "line": 132
+    "line": 103
   },
   {
     "method": "POST",
@@ -115,7 +73,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 142,
+    "line": 131,
     "summary": "Login with email and password"
   },
   {
@@ -135,7 +93,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 172,
+    "line": 161,
     "summary": "Atomically rotate refresh token"
   },
   {
@@ -165,7 +123,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 206,
+    "line": 195,
     "summary": "Accept invitation and activate account"
   },
   {
@@ -184,7 +142,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 216,
+    "line": 205,
     "summary": "Request OTP verification code"
   },
   {
@@ -206,7 +164,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 226,
+    "line": 215,
     "summary": "Verify OTP code (HMAC-SHA256)"
   },
   {
@@ -225,7 +183,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 236,
+    "line": 225,
     "summary": "Request password reset token"
   },
   {
@@ -249,7 +207,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 246,
+    "line": 235,
     "summary": "Confirm password reset and revoke all sessions"
   },
   {
@@ -260,7 +218,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 256,
+    "line": 245,
     "summary": "Revoke current session"
   },
   {
@@ -280,7 +238,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 266,
+    "line": 255,
     "summary": "Step-up re-authentication"
   },
   {
@@ -311,7 +269,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 276,
+    "line": 265,
     "summary": "List current user active sessions"
   },
   {
@@ -322,7 +280,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 286,
+    "line": 275,
     "summary": "Revoke all active sessions for current user"
   },
   {
@@ -333,7 +291,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 295,
+    "line": 284,
     "summary": "Revoke a specific own session"
   },
   {
@@ -468,7 +426,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 307,
+    "line": 296,
     "summary": "Get current user profile and active roles"
   },
   {
@@ -531,7 +489,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 316,
+    "line": 305,
     "summary": "Invite a new user (no public registration)"
   },
   {
@@ -562,7 +520,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 326,
+    "line": 315,
     "summary": "List users scoped by tenant"
   },
   {
@@ -573,7 +531,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 336,
+    "line": 325,
     "summary": "Get a user profile (strictly scoped)"
   },
   {
@@ -594,7 +552,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 346,
+    "line": 335,
     "summary": "Suspend user and revoke all sessions"
   },
   {
@@ -605,7 +563,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 362
+    "line": 351
   },
   {
     "method": "POST",
@@ -648,7 +606,7 @@
     "raw": false,
     "stepUp": true,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 372,
+    "line": 361,
     "summary": "Assign a role (requires step-up re-auth)"
   },
   {
@@ -659,7 +617,7 @@
     "raw": false,
     "stepUp": true,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 388,
+    "line": 377,
     "summary": "Revoke a role (requires step-up re-auth)"
   },
   {
@@ -670,7 +628,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 410,
+    "line": 399,
     "summary": "List approved, consented learners for the authenticated parent"
   },
   {
@@ -697,7 +655,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 419,
+    "line": 408,
     "summary": "Create a pending parent-student link"
   },
   {
@@ -708,7 +666,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 429,
+    "line": 418,
     "summary": "Approve a guardian link"
   },
   {
@@ -719,7 +677,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 444,
+    "line": 433,
     "summary": "Revoke a guardian link"
   },
   {
@@ -764,7 +722,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/identity/identity.routes.ts",
-    "line": 459,
+    "line": 448,
     "summary": "Grant or revoke consent on a guardian link"
   },
   {
@@ -3705,7 +3663,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 50,
+    "line": 51,
     "summary": "Factual parent dashboard (requires approved consented link; no predictions)"
   },
   {
@@ -3716,7 +3674,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 58,
+    "line": 59,
     "summary": "Factual teacher dashboard scoped to allocated sections and subjects"
   },
   {
@@ -3739,8 +3697,44 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 68,
+    "line": 69,
     "summary": "Analytics summary following school attempt policy (video completion is not mastery)"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/analytics/performance",
+    "allowed": "Allocated TEACHER; COORD/ADMIN (own school); school-scoped SUPER_ADMIN",
+    "test": "ai-performance-analytics.test.ts; route-permission-manifest.test.ts",
+    "query": {
+      "type": "object",
+      "fields": {
+        "schoolId": {
+          "type": "uuid",
+          "optional": true
+        },
+        "syllabusVersionId": {
+          "type": "uuid",
+          "optional": true
+        },
+        "subjectId": {
+          "type": "uuid",
+          "optional": true
+        },
+        "sectionId": {
+          "type": "uuid",
+          "optional": true
+        },
+        "studentUserId": {
+          "type": "uuid",
+          "optional": true
+        }
+      }
+    },
+    "raw": false,
+    "stepUp": false,
+    "source": "src/modules/analytics/analytics.routes.ts",
+    "line": 79,
+    "summary": "Comprehensive teacher/coordinator performance analytics (marks, attendance, learning progress, weak topics, draft revision suggestions, gated prediction)"
   },
   {
     "method": "GET",
@@ -3750,7 +3744,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 80
+    "line": 89
   },
   {
     "method": "POST",
@@ -3799,7 +3793,7 @@
     "raw": false,
     "stepUp": true,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 92,
+    "line": 101,
     "summary": "Generate permission-scoped CSV, XLSX or PDF export (requires step-up reauth)"
   },
   {
@@ -3810,7 +3804,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 100
+    "line": 109
   },
   {
     "method": "POST",
@@ -3864,7 +3858,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 111
+    "line": 120
   },
   {
     "method": "GET",
@@ -3874,7 +3868,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 119
+    "line": 128
   },
   {
     "method": "PATCH",
@@ -3913,7 +3907,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 127
+    "line": 136
   },
   {
     "method": "POST",
@@ -3974,7 +3968,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 139
+    "line": 148
   },
   {
     "method": "POST",
@@ -4008,7 +4002,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 147
+    "line": 156
   },
   {
     "method": "PUT",
@@ -4018,7 +4012,7 @@
     "raw": true,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 158
+    "line": 167
   },
   {
     "method": "POST",
@@ -4095,7 +4089,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 172
+    "line": 181
   },
   {
     "method": "GET",
@@ -4105,7 +4099,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 180
+    "line": 189
   },
   {
     "method": "POST",
@@ -4125,7 +4119,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 188
+    "line": 197
   },
   {
     "method": "POST",
@@ -4151,7 +4145,7 @@
     "raw": false,
     "stepUp": false,
     "source": "src/modules/analytics/analytics.routes.ts",
-    "line": 197
+    "line": 206
   },
   {
     "method": "POST",

@@ -5,7 +5,7 @@ const find=(method,path)=>c.operations.find(o=>o.method===method&&o.path==='/api
 test('every backend manifest entry plus four mounted assistant routes is uniquely tracked',()=>{
   assert.equal(c.operations.length,354);
   assert.equal(new Set(c.operations.map(o=>o.method+' '+o.path)).size,354);
-  assert.equal(c.operations.filter(o=>c.disposition(o)==='workspace').length,307);
+  assert.equal(c.operations.filter(o=>c.disposition(o)==='workspace').length,308);
   for(const op of c.operations.filter(o=>c.disposition(o)==='workspace')){
     assert.ok(c.groups[c.groupOf(op)],op.path);
     assert.ok(c.allowedRoles(op).length,op.path);
@@ -24,6 +24,8 @@ test('privileged mutations are never offered to students, parents, or support',(
 test('all eight role portals expose account security and appropriate workflows',()=>{
   for(const r of ['STUDENT','PARENT','TEACHER','COORDINATOR','SCHOOL_ADMIN','CONTENT_REVIEWER','SUPER_ADMIN','SUPPORT'])assert.ok(c.moduleKeys([r]).includes('auth'),r);
   for(const [r,m,p] of [['STUDENT','POST','/examinations/exams/:id/start'],['PARENT','GET','/guardian-links/learners'],['TEACHER','POST','/subjects'],['COORDINATOR','POST','/assessment/progression/overrides/:overrideId/decision'],['SCHOOL_ADMIN','POST','/curriculum/enrolments'],['CONTENT_REVIEWER','POST','/curriculum/syllabi/:versionId/approve'],['SUPER_ADMIN','GET','/platform/audit-events'],['SUPPORT','GET','/support/tickets']])assert.ok(c.available([r]).includes(find(m,p)),r+' '+p);
+  for(const r of ['TEACHER','COORDINATOR','SCHOOL_ADMIN','SUPER_ADMIN'])assert.ok(c.available([r]).includes(find('GET','/analytics/performance')),r+' performance analytics');
+  for(const r of ['STUDENT','PARENT','SUPPORT','CONTENT_REVIEWER'])assert.ok(!c.available([r]).includes(find('GET','/analytics/performance')),r+' must not access performance analytics');
 });
 test('source request schemas include typed values for actual learner operations',()=>{
   const progress=find('PUT','/video-learning/lectures/:id/progress').body.fields;
