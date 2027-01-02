@@ -7,6 +7,10 @@ datasource db {
   provider = "postgresql"
 }
 
+// ============================================================================
+// ENUMS
+// ============================================================================
+
 enum RoleCode {
   STUDENT
   PARENT
@@ -25,6 +29,481 @@ enum BoardCode {
   ISC
 }
 
+enum UserStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum PreferredLanguage {
+  EN
+  TA
+  BILINGUAL
+}
+
+enum TokenPurpose {
+  PASSWORD_RESET
+  EMAIL_OTP
+  PHONE_OTP
+  INVITE
+}
+
+enum GuardianVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  REVOKED
+}
+
+enum ConsentType {
+  DATA_PROCESSING
+  GUARDIAN_ACCESS
+  AI_TUTOR
+  RECORDING
+  ANALYTICS
+}
+
+enum StaffType {
+  COORDINATOR
+  SCHOOL_ADMIN
+  CONTENT_REVIEWER
+  SUPER_ADMIN
+  SUPPORT
+}
+
+enum ContentLifecycle {
+  DRAFT
+  REVIEW
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+  SUPERSEDED
+  ARCHIVED
+}
+
+enum SubjectType {
+  COMPULSORY
+  ELECTIVE
+  OPTIONAL
+  LANGUAGE
+  PRACTICAL
+  PROJECT
+}
+
+enum EnrolmentStatus {
+  ACTIVE
+  PROMOTED
+  TRANSFERRED
+  WITHDRAWN
+}
+
+enum DifficultyLevel {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum ContentAssetType {
+  NOTES
+  PDF
+  PRESENTATION
+  DOCUMENT
+  IMAGE
+  AUDIO
+  VIDEO
+  WORKSHEET
+  LAB_MANUAL
+  INTERACTIVE_RESOURCE
+  LINK
+}
+
+enum ScanStatus {
+  PENDING
+  CLEAN
+  INFECTED
+  FAILED
+}
+
+enum LessonType {
+  CONCEPT
+  WORKED_EXAMPLE
+  SIMULATION
+  LAB
+  SUMMARY
+}
+
+enum LearningStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum RevisionStatus {
+  DUE
+  COMPLETED
+  SKIPPED
+}
+
+enum LearningActivityType {
+  VIEW_LESSON
+  WATCH_VIDEO
+  READ_NOTE
+  PRACTICE
+  ASSESSMENT
+  REVISION
+  AI_TUTOR
+  TREASURE_HUNT
+}
+
+enum AITutorMode {
+  EXPLAIN_SIMPLY
+  EXPLAIN_DEEPLY
+  ANALOGY
+  STEP_BY_STEP
+  SOCRATIC_HINT
+  EXAM_ANSWER
+  QUIZ_ME
+  SUMMARIZE
+  TRANSLATE
+}
+
+enum AITutorSessionStatus {
+  ACTIVE
+  CLOSED
+  ESCALATED
+}
+
+enum AIMessageSender {
+  STUDENT
+  ASSISTANT
+  SYSTEM
+}
+
+enum QuestionType {
+  MCQ
+  MULTI_SELECT
+  TRUE_FALSE
+  FILL_BLANK
+  MATCHING
+  ORDERING
+  NUMERICAL
+  SHORT_ANSWER
+  LONG_ANSWER
+  DIAGRAM
+  CASE_BASED
+  ASSERTION_REASON
+}
+
+enum QuestionLifecycle {
+  DRAFT
+  VERIFIED
+  APPROVED
+  ACTIVE
+  RETIRED
+}
+
+enum AssessmentType {
+  CHAPTER_GATE
+  TOPIC_QUIZ
+  UNIT_TEST
+  PERIODIC
+  TERM_EXAM
+  MOCK_EXAM
+  PRACTICAL
+  VIVA
+  DIAGNOSTIC
+  PRACTICE_QUIZ
+}
+
+enum AttemptPolicy {
+  LATEST
+  HIGHEST
+  TEACHER_SELECTED
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  PROVISIONAL
+  FINALIZED
+  INVALIDATED
+}
+
+enum GradingStatus {
+  UNGRADED
+  AUTO_GRADED
+  PENDING_MANUAL
+  MANUALLY_GRADED
+}
+
+enum EvaluationDraftStatus {
+  DRAFT
+  PUBLISHED
+  RETURNED
+}
+
+enum RegradeStatus {
+  OPEN
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum ProgressionState {
+  LOCKED
+  ELIGIBLE
+  OVERRIDE_PENDING
+  UNLOCKED
+  REVOKED
+}
+
+enum UnlockSource {
+  AUTO_SCORE
+  FACULTY_OVERRIDE
+  FIRST_CHAPTER
+}
+
+enum OverrideStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  INFO_REQUESTED
+  CANCELLED
+}
+
+enum GemKeyId {
+  RUBY
+  SAPPHIRE
+  EMERALD
+  AMETHYST
+  TOPAZ
+}
+
+enum CheckpointStatus {
+  LOCKED
+  AVAILABLE
+  IN_PROGRESS
+  FAILED
+  COMPLETED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum CalendarEventType {
+  HOLIDAY
+  EXAM
+  LIVE_CLASS
+  DEADLINE
+  ANNOUNCEMENT
+  MEETING
+}
+
+enum AssignmentType {
+  ASSIGNMENT
+  GROUP_PROJECT
+  PRACTICAL_RECORD
+  HOMEWORK
+}
+
+enum SubmissionStatus {
+  NOT_STARTED
+  DRAFT
+  SUBMITTED
+  RETURNED
+  GRADED
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum InterventionStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  DISMISSED
+}
+
+enum LiveClassStatus {
+  SCHEDULED
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum MessageThreadType {
+  TEACHER_PARENT
+  DOUBT
+  ANNOUNCEMENT
+  SUPPORT
+}
+
+enum AnnouncementPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum NotificationCategory {
+  UPCOMING_CLASSES
+  ASSIGNMENT_DEADLINES
+  EXAMINATION_REMINDERS
+  PUBLISHED_RESULTS
+  CHAPTER_UNLOCKS
+  OVERRIDE_APPROVALS
+  TEACHER_FEEDBACK
+  ATTENDANCE_ALERTS
+  ANNOUNCEMENTS
+  SYSTEM
+}
+
+enum NotificationSeverity {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+}
+
+enum AIJobType {
+  LESSON_DRAFT
+  VIDEO_GENERATION
+  QUESTION_GENERATION
+  SUMMARY
+  TRANSLATION
+}
+
+enum AIJobStatus {
+  QUEUED
+  RUNNING
+  RETRYING
+  FAILED
+  REVIEW_REQUIRED
+  COMPLETED
+  PUBLISHED
+  CANCELLED
+}
+
+enum GeneratedAssetType {
+  STORYBOARD
+  SCENE
+  NARRATION
+  CAPTION
+  VIDEO
+  NOTES
+  QUESTIONS
+}
+
+enum GeneratedAssetStatus {
+  REVIEW_REQUIRED
+  APPROVED
+  REJECTED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ReviewDecisionType {
+  APPROVED
+  REJECTED
+  CHANGES_REQUESTED
+  PUBLISHED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  AWAITING_APPROVAL
+  RESOLVED
+  CLOSED
+}
+
+enum SupportAccessApproval {
+  NOT_REQUESTED
+  PENDING
+  APPROVED
+  EXPIRED
+}
+
+enum ExportStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+  EXPIRED
+}
+
+enum PlanTier {
+  SCHOOL
+  INDIVIDUAL
+  FAMILY
+  INSTITUTION
+  ADDON
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  GRACE
+  SUSPENDED
+  CANCELLED
+  EXPIRED
+  REFUNDED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  VOID
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+// ============================================================================
+// 1. FOUNDATION & TENANCY (EXISTING MODELS PRESERVED)
+// ============================================================================
+
 /// Tenant root representing an individual school institution.
 model School {
   id        String   @id @default(uuid()) @db.Uuid
@@ -34,9 +513,70 @@ model School {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  campuses      Campus[]
-  academicYears AcademicYear[]
-  auditEvents   AuditEvent[]
+  campuses              Campus[]
+  academicYears         AcademicYear[]
+  auditEvents           AuditEvent[]
+  users                 User[]
+  userRoles             UserRole[]
+  studentProfiles       StudentProfile[]
+  teacherProfiles       TeacherProfile[]
+  staffProfiles         StaffProfile[]
+  guardianLinks         GuardianLink[]
+  consentRecords        ConsentRecord[]
+  sessions              Session[]
+  sections              Section[]
+  enrolments            Enrolment[]
+  teacherAllocations    TeacherAllocation[]
+  contentAssets         ContentAsset[]
+  lessons               Lesson[]
+  videoLessons          VideoLesson[]
+  topicProgresses       TopicProgress[]
+  chapterProgresses     ChapterProgress[]
+  unitProgresses        UnitProgress[]
+  bookmarks             Bookmark[]
+  learnerNotes          LearnerNote[]
+  revisionSchedules     RevisionSchedule[]
+  learningActivities    LearningActivity[]
+  mistakeEntries        MistakeNotebookEntry[]
+  aiTutorSessions       AITutorSession[]
+  rubrics               Rubric[]
+  questions             Question[]
+  assessments           Assessment[]
+  attempts              Attempt[]
+  scores                Score[]
+  facultyEvaluations    FacultyEvaluation[]
+  regradeRequests       RegradeRequest[]
+  progressionPolicies   ProgressionPolicy[]
+  progressionEvals      ProgressionEvaluation[]
+  chapterUnlocks        ChapterUnlock[]
+  facultyOverrides      FacultyOverride[]
+  overrideApprovals     OverrideApproval[]
+  treasureMaps          TreasureMap[]
+  treasureProgresses    TreasureStudentProgress[]
+  treasureCheckpointPrg TreasureCheckpointProgress[]
+  treasureQuizAttempts  TreasureQuizAttempt[]
+  treasureKeyInventory  TreasureKeyInventory[]
+  treasureRewardHistory TreasureRewardHistory[]
+  attendanceSessions    AttendanceSession[]
+  attendanceRecords     AttendanceRecord[]
+  timetableEntries      TimetableEntry[]
+  calendarEvents        CalendarEvent[]
+  assignments           Assignment[]
+  assignmentSubmissions AssignmentSubmission[]
+  performanceSnapshots  StudentPerformanceSnapshot[]
+  interventions         InterventionRecord[]
+  liveClasses           LiveClass[]
+  announcements         Announcement[]
+  messageThreads        MessageThread[]
+  notifications         Notification[]
+  aiJobs                AIJob[]
+  generatedAssets       GeneratedAsset[]
+  reviewDecisions       ReviewDecision[]
+  supportTickets        SupportTicket[]
+  exportRequests        ExportRequest[]
+  subscriptions         Subscription[]
+  invoices              Invoice[]
+  payments              Payment[]
 
   @@index([isActive])
 }
@@ -52,7 +592,9 @@ model Campus {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  school    School     @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  sections  Section[]
+  userRoles UserRole[]
 
   @@unique([schoolId, code])
   @@index([schoolId])
@@ -67,19 +609,34 @@ model Role {
   description String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
 }
 
 /// Global education board / council definition. ICSE and ISC are strictly separate contexts.
 model Board {
-  id           String   @id @default(uuid()) @db.Uuid
+  id           String    @id @default(uuid()) @db.Uuid
   code         BoardCode @unique
   name         String
   jurisdiction String
   description  String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
-  boardClasses BoardClass[]
+  boardClasses        BoardClass[]
+  syllabusVersions    SyllabusVersion[]
+  sections            Section[]
+  subjects            Subject[]
+  enrolments          Enrolment[]
+  studentProfiles     StudentProfile[]
+  userRoles           UserRole[]
+  questions           Question[]
+  assessments         Assessment[]
+  progressionPolicies ProgressionPolicy[]
+  contentAssets       ContentAsset[]
+  aiTutorSessions     AITutorSession[]
+  treasureMaps        TreasureMap[]
 }
 
 /// Global grade / class level (Classes 9 to 12).
@@ -92,7 +649,16 @@ model Class {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  boardClasses BoardClass[]
+  boardClasses    BoardClass[]
+  sections        Section[]
+  subjects        Subject[]
+  enrolments      Enrolment[]
+  studentProfiles StudentProfile[]
+  userRoles       UserRole[]
+  questions       Question[]
+  assessments     Assessment[]
+  contentAssets   ContentAsset[]
+  treasureMaps    TreasureMap[]
 }
 
 /// Explicit mapping of which classes each board supports.
@@ -122,7 +688,17 @@ model AcademicYear {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  school             School              @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  sections           Section[]
+  enrolments         Enrolment[]
+  teacherAllocations TeacherAllocation[]
+  assessments        Assessment[]
+  attendanceSessions AttendanceSession[]
+  timetableEntries   TimetableEntry[]
+  calendarEvents     CalendarEvent[]
+  assignments        Assignment[]
+  liveClasses        LiveClass[]
+  studentProfiles    StudentProfile[]
 
   @@unique([schoolId, label])
   @@index([schoolId])
@@ -152,4 +728,2399 @@ model AuditEvent {
   @@index([entityType, entityId])
   @@index([action, createdAt])
   @@index([actorId, createdAt])
+}
+
+// ============================================================================
+// 2. USER MANAGEMENT, RBAC, PROFILES, AUTH & SECURITY
+// ============================================================================
+
+/// Granular RBAC permission definition.
+model Permission {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  module      String
+  action      String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  rolePermissions RolePermission[]
+
+  @@index([module])
+}
+
+/// Join table mapping Roles to Permissions.
+model RolePermission {
+  id           String   @id @default(uuid()) @db.Uuid
+  roleId       String   @db.Uuid
+  permissionId String   @db.Uuid
+  createdAt    DateTime @default(now())
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+}
+
+/// Core platform user identity. schoolId is nullable only for global platform staff.
+model User {
+  id                String            @id @default(uuid()) @db.Uuid
+  schoolId          String?           @db.Uuid
+  email             String            @unique
+  phone             String?
+  passwordHash      String
+  fullName          String
+  avatarInitials    String?
+  preferredLanguage PreferredLanguage @default(EN)
+  status            UserStatus        @default(ACTIVE)
+  isEmailVerified   Boolean           @default(false)
+  isPhoneVerified   Boolean           @default(false)
+  mfaEnabled        Boolean           @default(false)
+  lastLoginAt       DateTime?
+  deletedAt         DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  school School? @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+
+  userRoles               UserRole[]                   @relation("UserRoleSubject")
+  grantedUserRoles        UserRole[]                   @relation("UserRoleGrantedBy")
+  profile                 UserProfile?
+  studentProfile          StudentProfile?
+  teacherProfile          TeacherProfile?
+  staffProfile            StaffProfile?
+  guardianLinksAsGuardian GuardianLink[]               @relation("GuardianUser")
+  guardianLinksAsStudent  GuardianLink[]               @relation("StudentGuardianTarget")
+  guardianVerifications   GuardianLink[]               @relation("GuardianVerifiedBy")
+  consents                ConsentRecord[]              @relation("ConsentSubject")
+  guardianConsents        ConsentRecord[]              @relation("ConsentGuardian")
+  sessions                Session[]
+  passwordResetTokens     PasswordResetToken[]
+  classTeacherSections    Section[]                    @relation("SectionClassTeacher")
+  enrolments              Enrolment[]
+  teacherAllocations      TeacherAllocation[]
+  publishedSyllabi        SyllabusVersion[]            @relation("SyllabusPublishedBy")
+  approvedEquivalencies   TopicEquivalency[]           @relation("EquivalencyApprovedBy")
+  uploadedAssets          ContentAsset[]               @relation("AssetUploadedBy")
+  authoredLessons         Lesson[]                     @relation("LessonAuthor")
+  topicProgresses         TopicProgress[]
+  chapterProgresses       ChapterProgress[]
+  unitProgresses          UnitProgress[]
+  bookmarks               Bookmark[]
+  learnerNotes            LearnerNote[]
+  revisionSchedules       RevisionSchedule[]
+  learningActivities      LearningActivity[]
+  mistakeEntries          MistakeNotebookEntry[]
+  aiTutorSessions         AITutorSession[]
+  escalatedAIMessages     AITutorMessage[]             @relation("AIMessageEscalatedTo")
+  createdRubrics          Rubric[]
+  createdQuestions        Question[]
+  questionVersions        QuestionVersion[]
+  createdAssessments      Assessment[]
+  attempts                Attempt[]
+  evaluatedResponses      Response[]                   @relation("ResponseEvaluator")
+  scores                  Score[]                      @relation("ScoreStudent")
+  gradedScores            Score[]                      @relation("ScoreGradedBy")
+  facultyEvaluations      FacultyEvaluation[]
+  requestedRegrades       RegradeRequest[]             @relation("RegradeRequestedBy")
+  reviewedRegrades        RegradeRequest[]             @relation("RegradeReviewedBy")
+  createdPolicies         ProgressionPolicy[]
+  progressionEvals        ProgressionEvaluation[]
+  chapterUnlocks          ChapterUnlock[]              @relation("UnlockStudent")
+  revokedUnlocks          ChapterUnlock[]              @relation("UnlockRevokedBy")
+  overridesForStudent     FacultyOverride[]            @relation("OverrideStudent")
+  overridesRequested      FacultyOverride[]            @relation("OverrideRequestedBy")
+  overrideApprovals       OverrideApproval[]
+  treasureProgresses      TreasureStudentProgress[]
+  treasureCheckpoints     TreasureCheckpointProgress[]
+  treasureQuizAttempts    TreasureQuizAttempt[]
+  treasureKeyInventory    TreasureKeyInventory[]
+  treasureRewardHistory   TreasureRewardHistory[]
+  teacherAttendanceSess   AttendanceSession[]          @relation("AttendanceTeacher")
+  attendanceRecords       AttendanceRecord[]           @relation("AttendanceStudent")
+  markedAttendance        AttendanceRecord[]           @relation("AttendanceMarkedBy")
+  timetableEntries        TimetableEntry[]             @relation("TimetableTeacher")
+  createdCalendarEvents   CalendarEvent[]
+  createdAssignments      Assignment[]
+  assignmentSubmissions   AssignmentSubmission[]       @relation("SubmissionStudent")
+  gradedSubmissions       AssignmentSubmission[]       @relation("SubmissionGradedBy")
+  performanceSnapshots    StudentPerformanceSnapshot[]
+  studentInterventions    InterventionRecord[]         @relation("InterventionStudent")
+  ownedInterventions      InterventionRecord[]         @relation("InterventionOwner")
+  taughtLiveClasses       LiveClass[]
+  announcements           Announcement[]
+  createdThreads          MessageThread[]
+  sentMessages            Message[]
+  notifications           Notification[]
+  notificationPreferences NotificationPreference[]
+  createdPrompts          PromptVersion[]
+  requestedAIJobs         AIJob[]
+  reviewDecisions         ReviewDecision[]
+  requestedTickets        SupportTicket[]              @relation("TicketRequester")
+  assignedTickets         SupportTicket[]              @relation("TicketAssignee")
+  exportRequests          ExportRequest[]
+
+  @@index([schoolId])
+  @@index([schoolId, status])
+  @@index([status])
+}
+
+/// Scoped role assignment (supports tenant, campus, board, class, subject & temporary delegation).
+model UserRole {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  roleId      String    @db.Uuid
+  schoolId    String?   @db.Uuid
+  campusId    String?   @db.Uuid
+  boardId     String?   @db.Uuid
+  classId     String?   @db.Uuid
+  subjectId   String?   @db.Uuid
+  expiresAt   DateTime?
+  grantedById String?   @db.Uuid
+  reason      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user      User     @relation("UserRoleSubject", fields: [userId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  school    School?  @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  campus    Campus?  @relation(fields: [campusId], references: [id], onDelete: Restrict)
+  board     Board?   @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  class     Class?   @relation(fields: [classId], references: [id], onDelete: Restrict)
+  subject   Subject? @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  grantedBy User?    @relation("UserRoleGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([schoolId, roleId])
+  @@index([roleId])
+  @@index([expiresAt])
+}
+
+/// Extended personal profile (1:1 with User).
+model UserProfile {
+  id                 String    @id @default(uuid()) @db.Uuid
+  userId             String    @unique @db.Uuid
+  bio                String?
+  dateOfBirth        DateTime? @db.Date
+  gender             String?
+  address            String?
+  city               String?
+  state              String?
+  postalCode         String?
+  emergencyContact   String?
+  accessibilityPrefs Json?
+  notificationPrefs  Json?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Student-specific institutional profile (1:1 with User).
+model StudentProfile {
+  id                    String            @id @default(uuid()) @db.Uuid
+  userId                String            @unique @db.Uuid
+  schoolId              String            @db.Uuid
+  admissionNumber       String
+  rollNumber            String?
+  boardId               String            @db.Uuid
+  classId               String            @db.Uuid
+  streamId              String?           @db.Uuid
+  currentAcademicYearId String?           @db.Uuid
+  medium                PreferredLanguage @default(EN)
+  dateOfAdmission       DateTime?         @db.Date
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  school              School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  board               Board         @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  class               Class         @relation(fields: [classId], references: [id], onDelete: Restrict)
+  stream              Stream?       @relation(fields: [streamId], references: [id], onDelete: SetNull)
+  currentAcademicYear AcademicYear? @relation(fields: [currentAcademicYearId], references: [id], onDelete: SetNull)
+
+  @@unique([schoolId, admissionNumber])
+  @@index([schoolId, boardId, classId])
+}
+
+/// Teacher/faculty institutional profile (1:1 with User).
+model TeacherProfile {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @unique @db.Uuid
+  schoolId       String    @db.Uuid
+  employeeCode   String
+  department     String?
+  designation    String?
+  qualification  String?
+  specialization String?
+  joiningDate    DateTime? @db.Date
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+
+  @@unique([schoolId, employeeCode])
+  @@index([schoolId])
+}
+
+/// Non-teaching staff / governance profile (coordinators, admins, reviewers, super-admins, support).
+model StaffProfile {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @unique @db.Uuid
+  schoolId   String?   @db.Uuid
+  staffCode  String    @unique
+  staffType  StaffType
+  department String?
+  title      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  school School? @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, staffType])
+}
+
+/// Verified parent/guardian to student link enforcing consent-scoped access.
+model GuardianLink {
+  id                 String                     @id @default(uuid()) @db.Uuid
+  schoolId           String                     @db.Uuid
+  guardianUserId     String                     @db.Uuid
+  studentUserId      String                     @db.Uuid
+  relationship       String
+  verificationStatus GuardianVerificationStatus @default(PENDING)
+  isPrimary          Boolean                    @default(false)
+  consentGrantedAt   DateTime?
+  verifiedById       String?                    @db.Uuid
+  verifiedAt         DateTime?
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+
+  school     School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  guardian   User   @relation("GuardianUser", fields: [guardianUserId], references: [id], onDelete: Cascade)
+  student    User   @relation("StudentGuardianTarget", fields: [studentUserId], references: [id], onDelete: Cascade)
+  verifiedBy User?  @relation("GuardianVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@unique([guardianUserId, studentUserId])
+  @@index([schoolId, studentUserId])
+  @@index([guardianUserId, verificationStatus])
+}
+
+/// Explicit privacy, child-safety and guardian consent log.
+model ConsentRecord {
+  id             String      @id @default(uuid()) @db.Uuid
+  schoolId       String      @db.Uuid
+  userId         String      @db.Uuid
+  guardianUserId String?     @db.Uuid
+  consentType    ConsentType
+  granted        Boolean
+  policyVersion  String
+  grantedAt      DateTime    @default(now())
+  revokedAt      DateTime?
+  ipAddress      String?
+  metadata       Json?
+  createdAt      DateTime    @default(now())
+
+  school   School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  user     User   @relation("ConsentSubject", fields: [userId], references: [id], onDelete: Cascade)
+  guardian User?  @relation("ConsentGuardian", fields: [guardianUserId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, userId, consentType])
+}
+
+/// Authenticated user session supporting rotating refresh tokens and revocation.
+model Session {
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @db.Uuid
+  schoolId            String?   @db.Uuid
+  refreshTokenHash    String    @unique
+  deviceInfo          String?
+  ipAddress           String?
+  userAgent           String?
+  expiresAt           DateTime
+  revokedAt           DateTime?
+  revokedReason       String?
+  replacedBySessionId String?   @db.Uuid
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  school School? @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+/// Hashed token records for password resets, OTP verifications, and invitations.
+model PasswordResetToken {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @db.Uuid
+  tokenHash String       @unique
+  purpose   TokenPurpose
+  expiresAt DateTime
+  usedAt    DateTime?
+  attempts  Int          @default(0)
+  createdAt DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+}
+
+// ============================================================================
+// 3. ACADEMIC & MULTI-BOARD CURRICULUM ENGINE
+// ============================================================================
+
+/// Senior-secondary academic stream / group (e.g. Bio-Maths, CS-Maths, Commerce).
+model Stream {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  name        String
+  nameTa      String?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sections        Section[]
+  subjects        Subject[]
+  enrolments      Enrolment[]
+  studentProfiles StudentProfile[]
+}
+
+/// Versioned official syllabus scoped to a single board (never mixes TN/CBSE/ICSE/ISC).
+model SyllabusVersion {
+  id                String           @id @default(uuid()) @db.Uuid
+  boardId           String           @db.Uuid
+  academicYearLabel String
+  versionCode       String
+  status            ContentLifecycle @default(DRAFT)
+  effectiveFrom     DateTime         @db.Date
+  effectiveTo       DateTime?        @db.Date
+  officialRef       String?
+  notes             String?
+  publishedAt       DateTime?
+  publishedById     String?          @db.Uuid
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  board            Board                   @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  publishedBy      User?                   @relation("SyllabusPublishedBy", fields: [publishedById], references: [id], onDelete: SetNull)
+  subjects         Subject[]
+  enrolments       Enrolment[]
+  questions        Question[]
+  assessments      Assessment[]
+  progressionEvals ProgressionEvaluation[]
+  chapterUnlocks   ChapterUnlock[]
+  facultyOverrides FacultyOverride[]
+  aiTutorSessions  AITutorSession[]
+
+  @@unique([boardId, versionCode])
+  @@index([boardId, status])
+}
+
+/// School class section (e.g. Class 12 Section A).
+model Section {
+  id             String   @id @default(uuid()) @db.Uuid
+  schoolId       String   @db.Uuid
+  campusId       String   @db.Uuid
+  academicYearId String   @db.Uuid
+  boardId        String   @db.Uuid
+  classId        String   @db.Uuid
+  streamId       String?  @db.Uuid
+  name           String
+  roomNumber     String?
+  capacity       Int?
+  classTeacherId String?  @db.Uuid
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  school             School              @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  campus             Campus              @relation(fields: [campusId], references: [id], onDelete: Restrict)
+  academicYear       AcademicYear        @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  board              Board               @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  class              Class               @relation(fields: [classId], references: [id], onDelete: Restrict)
+  stream             Stream?             @relation(fields: [streamId], references: [id], onDelete: SetNull)
+  classTeacher       User?               @relation("SectionClassTeacher", fields: [classTeacherId], references: [id], onDelete: SetNull)
+  enrolments         Enrolment[]
+  teacherAllocations TeacherAllocation[]
+  attendanceSessions AttendanceSession[]
+  timetableEntries   TimetableEntry[]
+  assignments        Assignment[]
+  liveClasses        LiveClass[]
+
+  @@unique([schoolId, campusId, academicYearId, boardId, classId, name])
+  @@index([schoolId, academicYearId])
+  @@index([boardId, classId])
+}
+
+/// Curriculum subject under a specific board syllabus version and class.
+model Subject {
+  id                String            @id @default(uuid()) @db.Uuid
+  syllabusVersionId String            @db.Uuid
+  boardId           String            @db.Uuid
+  classId           String            @db.Uuid
+  streamId          String?           @db.Uuid
+  code              String
+  name              String
+  nameTa            String?
+  subjectType       SubjectType       @default(COMPULSORY)
+  medium            PreferredLanguage @default(EN)
+  description       String?
+  displayOrder      Int               @default(0)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  syllabusVersion      SyllabusVersion              @relation(fields: [syllabusVersionId], references: [id], onDelete: Restrict)
+  board                Board                        @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  class                Class                        @relation(fields: [classId], references: [id], onDelete: Restrict)
+  stream               Stream?                      @relation(fields: [streamId], references: [id], onDelete: SetNull)
+  paperComponents      PaperComponent[]
+  units                Unit[]
+  chapters             Chapter[]
+  teacherAllocations   TeacherAllocation[]
+  userRoles            UserRole[]
+  contentAssets        ContentAsset[]
+  mistakeEntries       MistakeNotebookEntry[]
+  aiTutorSessions      AITutorSession[]
+  questions            Question[]
+  assessments          Assessment[]
+  progressionPolicies  ProgressionPolicy[]
+  treasureMaps         TreasureMap[]
+  attendanceSessions   AttendanceSession[]
+  timetableEntries     TimetableEntry[]
+  assignments          Assignment[]
+  performanceSnapshots StudentPerformanceSnapshot[]
+  interventions        InterventionRecord[]
+  liveClasses          LiveClass[]
+
+  @@unique([syllabusVersionId, classId, code])
+  @@index([boardId, classId])
+}
+
+/// Board-specific paper/component breakdown (theory, practical, internal, project, viva).
+model PaperComponent {
+  id            String   @id @default(uuid()) @db.Uuid
+  subjectId     String   @db.Uuid
+  code          String
+  name          String
+  componentType String
+  maxMarks      Decimal  @db.Decimal(6, 2)
+  passMarks     Decimal  @db.Decimal(6, 2)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([subjectId, code])
+}
+
+/// Curriculum unit grouping chapters inside a subject.
+model Unit {
+  id           String   @id @default(uuid()) @db.Uuid
+  subjectId    String   @db.Uuid
+  unitNumber   Int
+  code         String
+  title        String
+  titleTa      String?
+  description  String?
+  displayOrder Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  subject             Subject              @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  chapters            Chapter[]
+  unitProgresses      UnitProgress[]
+  treasureCheckpoints TreasureCheckpoint[]
+
+  @@unique([subjectId, unitNumber])
+  @@index([subjectId, displayOrder])
+}
+
+/// Ordered chapter belonging to a subject (and optionally a unit).
+model Chapter {
+  id                    String   @id @default(uuid()) @db.Uuid
+  subjectId             String   @db.Uuid
+  unitId                String?  @db.Uuid
+  chapterNumber         Int
+  code                  String
+  title                 String
+  titleTa               String?
+  description           String?
+  prerequisiteChapterId String?  @db.Uuid
+  estimatedMinutes      Int?
+  isFirstUnlocked       Boolean  @default(false)
+  displayOrder          Int
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  subject             Subject                 @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  unit                Unit?                   @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  prerequisiteChapter Chapter?                @relation("ChapterPrerequisite", fields: [prerequisiteChapterId], references: [id], onDelete: SetNull)
+  dependentChapters   Chapter[]               @relation("ChapterPrerequisite")
+  topics              Topic[]
+  contentAssets       ContentAsset[]
+  chapterProgresses   ChapterProgress[]
+  learningActivities  LearningActivity[]
+  mistakeEntries      MistakeNotebookEntry[]
+  aiTutorSessions     AITutorSession[]
+  questions           Question[]
+  assessments         Assessment[]
+  evaluationsAsSource ProgressionEvaluation[] @relation("EvalSourceChapter")
+  evaluationsAsTarget ProgressionEvaluation[] @relation("EvalTargetChapter")
+  chapterUnlocks      ChapterUnlock[]
+  overridesAsSource   FacultyOverride[]       @relation("OverrideSourceChapter")
+  overridesAsTarget   FacultyOverride[]       @relation("OverrideTargetChapter")
+  treasureCheckpoints TreasureCheckpoint[]
+  assignments         Assignment[]
+  interventions       InterventionRecord[]
+  liveClasses         LiveClass[]
+
+  @@unique([subjectId, chapterNumber])
+  @@index([subjectId, displayOrder])
+  @@index([unitId])
+}
+
+/// Granular syllabus topic inside a chapter.
+model Topic {
+  id               String          @id @default(uuid()) @db.Uuid
+  chapterId        String          @db.Uuid
+  topicNumber      Int
+  code             String
+  title            String
+  titleTa          String?
+  summary          String?
+  summaryTa        String?
+  keyPoints        Json?
+  keyFormula       String?
+  difficulty       DifficultyLevel @default(MEDIUM)
+  estimatedMinutes Int             @default(25)
+  prerequisites    Json?
+  misconceptions   Json?
+  displayOrder     Int
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  chapter              Chapter                @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  learningOutcomes     LearningOutcome[]
+  sourceEquivalencies  TopicEquivalency[]     @relation("SourceTopic")
+  targetEquivalencies  TopicEquivalency[]     @relation("TargetTopic")
+  contentAssets        ContentAsset[]
+  lessons              Lesson[]
+  videoLessons         VideoLesson[]
+  topicProgresses      TopicProgress[]
+  bookmarks            Bookmark[]
+  learnerNotes         LearnerNote[]
+  revisionSchedules    RevisionSchedule[]
+  learningActivities   LearningActivity[]
+  mistakeEntries       MistakeNotebookEntry[]
+  aiTutorSessions      AITutorSession[]
+  questions            Question[]
+  assessments          Assessment[]
+  treasureCheckpoints  TreasureCheckpoint[]
+  assignments          Assignment[]
+  aiJobs               AIJob[]
+  generatedAssets      GeneratedAsset[]
+
+  @@unique([chapterId, topicNumber])
+  @@index([chapterId, displayOrder])
+}
+
+/// Measurable learning outcome mapped to a curriculum topic.
+model LearningOutcome {
+  id             String   @id @default(uuid()) @db.Uuid
+  topicId        String   @db.Uuid
+  code           String
+  statement      String
+  statementTa    String?
+  cognitiveLevel String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  topic     Topic      @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  questions Question[]
+
+  @@unique([topicId, code])
+}
+
+/// Optional concept equivalency mapping across boards/syllabi without merging official content.
+model TopicEquivalency {
+  id               String    @id @default(uuid()) @db.Uuid
+  sourceTopicId    String    @db.Uuid
+  targetTopicId    String    @db.Uuid
+  relationshipType String
+  approvedById     String?   @db.Uuid
+  approvedAt       DateTime?
+  createdAt        DateTime  @default(now())
+
+  sourceTopic Topic @relation("SourceTopic", fields: [sourceTopicId], references: [id], onDelete: Cascade)
+  targetTopic Topic @relation("TargetTopic", fields: [targetTopicId], references: [id], onDelete: Cascade)
+  approvedBy  User? @relation("EquivalencyApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@unique([sourceTopicId, targetTopicId])
+}
+
+/// Student enrolment for a given academic year, board, class, section and syllabus version.
+model Enrolment {
+  id                String          @id @default(uuid()) @db.Uuid
+  schoolId          String          @db.Uuid
+  academicYearId    String          @db.Uuid
+  studentUserId     String          @db.Uuid
+  boardId           String          @db.Uuid
+  classId           String          @db.Uuid
+  sectionId         String          @db.Uuid
+  streamId          String?         @db.Uuid
+  syllabusVersionId String?         @db.Uuid
+  status            EnrolmentStatus @default(ACTIVE)
+  enrolledAt        DateTime        @default(now())
+  exitedAt          DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  school          School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYear    AcademicYear     @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  student         User             @relation(fields: [studentUserId], references: [id], onDelete: Restrict)
+  board           Board            @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  class           Class            @relation(fields: [classId], references: [id], onDelete: Restrict)
+  section         Section          @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  stream          Stream?          @relation(fields: [streamId], references: [id], onDelete: SetNull)
+  syllabusVersion SyllabusVersion? @relation(fields: [syllabusVersionId], references: [id], onDelete: SetNull)
+
+  @@unique([academicYearId, studentUserId])
+  @@index([schoolId, sectionId, status])
+  @@index([studentUserId])
+}
+
+/// Teacher assignment to a section and subject for an academic year.
+model TeacherAllocation {
+  id             String    @id @default(uuid()) @db.Uuid
+  schoolId       String    @db.Uuid
+  academicYearId String    @db.Uuid
+  teacherUserId  String    @db.Uuid
+  sectionId      String    @db.Uuid
+  subjectId      String    @db.Uuid
+  isPrimary      Boolean   @default(true)
+  allocatedAt    DateTime  @default(now())
+  endedAt        DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  school       School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  teacher      User         @relation(fields: [teacherUserId], references: [id], onDelete: Restrict)
+  section      Section      @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  subject      Subject      @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+
+  @@unique([academicYearId, teacherUserId, sectionId, subjectId])
+  @@index([schoolId, teacherUserId])
+  @@index([sectionId, subjectId])
+}
+
+// ============================================================================
+// 4. DIGITAL LEARNING, MATERIALS, PROGRESS, REVISION & AI TUTOR
+// ============================================================================
+
+/// Managed content/media asset with malware-scan status, licensing & approval lifecycle.
+model ContentAsset {
+  id                String            @id @default(uuid()) @db.Uuid
+  schoolId          String?           @db.Uuid
+  boardId           String?           @db.Uuid
+  classId           String?           @db.Uuid
+  subjectId         String?           @db.Uuid
+  chapterId         String?           @db.Uuid
+  topicId           String?           @db.Uuid
+  uploadedById      String            @db.Uuid
+  title             String
+  contentType       ContentAssetType
+  language          PreferredLanguage @default(EN)
+  version           String            @default("v1.0")
+  storageKey        String?
+  externalUrl       String?
+  mimeType          String?
+  sizeBytes         BigInt?
+  checksum          String?
+  scanStatus        ScanStatus        @default(PENDING)
+  downloadPermitted Boolean           @default(true)
+  isAiGenerated     Boolean           @default(false)
+  sourceVerified    Boolean           @default(false)
+  licenseInfo       String?
+  tags              String[]          @default([])
+  lifecycle         ContentLifecycle  @default(DRAFT)
+  publishedAt       DateTime?
+  archivedAt        DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  school                School?                @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  board                 Board?                 @relation(fields: [boardId], references: [id], onDelete: SetNull)
+  class                 Class?                 @relation(fields: [classId], references: [id], onDelete: SetNull)
+  subject               Subject?               @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  chapter               Chapter?               @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  topic                 Topic?                 @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  uploadedBy            User                   @relation("AssetUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  videoLessons          VideoLesson[]
+  bookmarks             Bookmark[]
+  questionVersions      QuestionVersion[]
+  assignmentSubmissions AssignmentSubmission[]
+  liveClassRecordings   LiveClass[]            @relation("LiveClassRecording")
+  reviewDecisions       ReviewDecision[]
+
+  @@index([schoolId, lifecycle])
+  @@index([boardId, classId, subjectId])
+  @@index([topicId])
+}
+
+/// Digital lesson mapped to a topic with human-reviewed publication lifecycle.
+model Lesson {
+  id                 String           @id @default(uuid()) @db.Uuid
+  schoolId           String?          @db.Uuid
+  topicId            String           @db.Uuid
+  authorId           String           @db.Uuid
+  title              String
+  titleTa            String?
+  lessonType         LessonType       @default(CONCEPT)
+  contentBody        Json
+  durationMinutes    Int              @default(15)
+  accessibilityNotes String?
+  version            Int              @default(1)
+  isAiGenerated      Boolean          @default(false)
+  lifecycle          ContentLifecycle @default(DRAFT)
+  publishedAt        DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  school          School?          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  topic           Topic            @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  author          User             @relation("LessonAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  reviewDecisions ReviewDecision[]
+
+  @@index([topicId, lifecycle])
+  @@index([schoolId])
+}
+
+/// Video lesson supporting adaptive streaming, captions, transcripts & low-bandwidth audio.
+model VideoLesson {
+  id                String            @id @default(uuid()) @db.Uuid
+  schoolId          String?           @db.Uuid
+  topicId           String            @db.Uuid
+  assetId           String?           @db.Uuid
+  title             String
+  language          PreferredLanguage @default(EN)
+  durationSeconds   Int
+  streamManifestUrl String?
+  lowBandwidthUrl   String?
+  audioOnlyUrl      String?
+  captionTrackUrl   String?
+  transcriptText    String?
+  resolution        String?
+  isAiGenerated     Boolean           @default(false)
+  lifecycle         ContentLifecycle  @default(DRAFT)
+  publishedAt       DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  school          School?          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  topic           Topic            @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  asset           ContentAsset?    @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  reviewDecisions ReviewDecision[]
+
+  @@index([topicId, lifecycle])
+}
+
+/// Student topic progress. Video completion is strictly separated from academic mastery.
+model TopicProgress {
+  id                  String         @id @default(uuid()) @db.Uuid
+  schoolId            String         @db.Uuid
+  studentUserId       String         @db.Uuid
+  topicId             String         @db.Uuid
+  videoProgressPct    Decimal        @default(0) @db.Decimal(5, 2)
+  lastPlaybackSeconds Int            @default(0)
+  notesCompleted      Boolean        @default(false)
+  practiceCompleted   Boolean        @default(false)
+  assessmentPassed    Boolean        @default(false)
+  masteryPct          Decimal        @default(0) @db.Decimal(5, 2)
+  timeSpentSeconds    Int            @default(0)
+  status              LearningStatus @default(NOT_STARTED)
+  completedAt         DateTime?
+  lastAccessedAt      DateTime       @default(now())
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  school  School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student User   @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  topic   Topic  @relation(fields: [topicId], references: [id], onDelete: Restrict)
+
+  @@unique([studentUserId, topicId])
+  @@index([schoolId, studentUserId])
+}
+
+/// Aggregated student chapter completion snapshot (distinct from ChapterUnlock gate).
+model ChapterProgress {
+  id                   String         @id @default(uuid()) @db.Uuid
+  schoolId             String         @db.Uuid
+  studentUserId        String         @db.Uuid
+  chapterId            String         @db.Uuid
+  completedTopicsCount Int            @default(0)
+  totalTopicsCount     Int            @default(0)
+  videoCompletionPct   Decimal        @default(0) @db.Decimal(5, 2)
+  masteryPct           Decimal        @default(0) @db.Decimal(5, 2)
+  status               LearningStatus @default(NOT_STARTED)
+  completedAt          DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  school  School  @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student User    @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  chapter Chapter @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+
+  @@unique([studentUserId, chapterId])
+  @@index([schoolId, studentUserId])
+}
+
+/// Aggregated student unit completion snapshot.
+model UnitProgress {
+  id                     String         @id @default(uuid()) @db.Uuid
+  schoolId               String         @db.Uuid
+  studentUserId          String         @db.Uuid
+  unitId                 String         @db.Uuid
+  completedChaptersCount Int            @default(0)
+  totalChaptersCount     Int            @default(0)
+  masteryPct             Decimal        @default(0) @db.Decimal(5, 2)
+  status                 LearningStatus @default(NOT_STARTED)
+  completedAt            DateTime?
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  school  School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student User   @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  unit    Unit   @relation(fields: [unitId], references: [id], onDelete: Restrict)
+
+  @@unique([studentUserId, unitId])
+  @@index([schoolId, studentUserId])
+}
+
+/// Student topic or asset bookmark.
+model Bookmark {
+  id            String   @id @default(uuid()) @db.Uuid
+  schoolId      String   @db.Uuid
+  studentUserId String   @db.Uuid
+  topicId       String   @db.Uuid
+  assetId       String?  @db.Uuid
+  label         String?
+  note          String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  school  School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student User          @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  topic   Topic         @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  asset   ContentAsset? @relation(fields: [assetId], references: [id], onDelete: SetNull)
+
+  @@unique([studentUserId, topicId])
+  @@index([schoolId, studentUserId])
+}
+
+/// Student private study notes and highlights.
+model LearnerNote {
+  id            String   @id @default(uuid()) @db.Uuid
+  schoolId      String   @db.Uuid
+  studentUserId String   @db.Uuid
+  topicId       String   @db.Uuid
+  title         String?
+  content       String
+  highlightRef  String?
+  isPinned      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  school  School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student User   @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  topic   Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, studentUserId, topicId])
+}
+
+/// Spaced repetition revision record.
+model RevisionSchedule {
+  id                String         @id @default(uuid()) @db.Uuid
+  schoolId          String         @db.Uuid
+  studentUserId     String         @db.Uuid
+  topicId           String         @db.Uuid
+  scheduledFor      DateTime
+  intervalDays      Int            @default(1)
+  easeFactor        Decimal        @default(2.50) @db.Decimal(4, 2)
+  repetitions       Int            @default(0)
+  lastRecallQuality Int?
+  status            RevisionStatus @default(DUE)
+  completedAt       DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  school  School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student User   @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  topic   Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, studentUserId, status, scheduledFor])
+}
+
+/// Granular learning activity history log.
+model LearningActivity {
+  id              String               @id @default(uuid()) @db.Uuid
+  schoolId        String               @db.Uuid
+  studentUserId   String               @db.Uuid
+  chapterId       String?              @db.Uuid
+  topicId         String?              @db.Uuid
+  activityType    LearningActivityType
+  durationSeconds Int                  @default(0)
+  metadata        Json?
+  occurredAt      DateTime             @default(now())
+  createdAt       DateTime             @default(now())
+
+  school  School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student User     @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  chapter Chapter? @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  topic   Topic?   @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, studentUserId, occurredAt])
+  @@index([activityType, occurredAt])
+}
+
+/// Student mistake notebook recording incorrect responses and retry status.
+model MistakeNotebookEntry {
+  id             String    @id @default(uuid()) @db.Uuid
+  schoolId       String    @db.Uuid
+  studentUserId  String    @db.Uuid
+  subjectId      String    @db.Uuid
+  chapterId      String    @db.Uuid
+  topicId        String?   @db.Uuid
+  questionId     String?   @db.Uuid
+  attemptId      String?   @db.Uuid
+  questionPrompt String
+  studentAnswer  String
+  correctAnswer  String
+  misconception  String?
+  learnerNote    String?
+  attemptCount   Int       @default(1)
+  resolved       Boolean   @default(false)
+  nextReviewAt   DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  school   School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student  User      @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  subject  Subject   @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  chapter  Chapter   @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  topic    Topic?    @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  question Question? @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  attempt  Attempt?  @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, studentUserId, resolved])
+}
+
+/// Grounded AI Tutor conversation session (respects exam-time restrictions).
+model AITutorSession {
+  id                String               @id @default(uuid()) @db.Uuid
+  schoolId          String               @db.Uuid
+  studentUserId     String               @db.Uuid
+  boardId           String               @db.Uuid
+  syllabusVersionId String?              @db.Uuid
+  subjectId         String?              @db.Uuid
+  chapterId         String?              @db.Uuid
+  topicId           String?              @db.Uuid
+  mode              AITutorMode          @default(EXPLAIN_SIMPLY)
+  title             String?
+  isBlockedForExam  Boolean              @default(false)
+  status            AITutorSessionStatus @default(ACTIVE)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  school          School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student         User             @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  board           Board            @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  syllabusVersion SyllabusVersion? @relation(fields: [syllabusVersionId], references: [id], onDelete: SetNull)
+  subject         Subject?         @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  chapter         Chapter?         @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  topic           Topic?           @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  messages        AITutorMessage[]
+
+  @@index([schoolId, studentUserId, createdAt])
+}
+
+/// Individual message inside an AI Tutor session with citation & safety metadata.
+model AITutorMessage {
+  id                   String          @id @default(uuid()) @db.Uuid
+  sessionId            String          @db.Uuid
+  sender               AIMessageSender
+  content              String
+  citations            Json?
+  modelProvider        String?
+  promptVersion        String?
+  flagged              Boolean         @default(false)
+  flagReason           String?
+  escalatedToTeacherId String?         @db.Uuid
+  tokenUsage           Int?
+  createdAt            DateTime        @default(now())
+
+  session            AITutorSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  escalatedToTeacher User?          @relation("AIMessageEscalatedTo", fields: [escalatedToTeacherId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, createdAt])
+  @@index([flagged])
+}
+
+// ============================================================================
+// 5. ASSESSMENT, GRADING & STRICT >70% PROGRESSION
+// ============================================================================
+
+/// Grading rubric for subjective questions and assignments.
+model Rubric {
+  id          String   @id @default(uuid()) @db.Uuid
+  schoolId    String?  @db.Uuid
+  title       String
+  description String?
+  maxMarks    Decimal  @db.Decimal(6, 2)
+  criteria    Json
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  school             School?             @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy          User                @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  questionVersions   QuestionVersion[]
+  facultyEvaluations FacultyEvaluation[]
+  assignments        Assignment[]
+
+  @@index([schoolId])
+}
+
+/// Question bank item mapped cleanly to board, syllabus version, class, subject & topic.
+model Question {
+  id                String            @id @default(uuid()) @db.Uuid
+  schoolId          String?           @db.Uuid
+  boardId           String            @db.Uuid
+  syllabusVersionId String            @db.Uuid
+  classId           String            @db.Uuid
+  subjectId         String            @db.Uuid
+  chapterId         String            @db.Uuid
+  topicId           String?           @db.Uuid
+  learningOutcomeId String?           @db.Uuid
+  createdById       String            @db.Uuid
+  code              String?
+  questionType      QuestionType
+  difficulty        DifficultyLevel   @default(MEDIUM)
+  cognitiveSkill    String?
+  defaultMarks      Decimal           @db.Decimal(6, 2)
+  lifecycle         QuestionLifecycle @default(DRAFT)
+  isAiGenerated     Boolean           @default(false)
+  sourceRef         String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  school          School?                @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  board           Board                  @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  syllabusVersion SyllabusVersion        @relation(fields: [syllabusVersionId], references: [id], onDelete: Restrict)
+  class           Class                  @relation(fields: [classId], references: [id], onDelete: Restrict)
+  subject         Subject                @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  chapter         Chapter                @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  topic           Topic?                 @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  learningOutcome LearningOutcome?       @relation(fields: [learningOutcomeId], references: [id], onDelete: SetNull)
+  createdBy       User                   @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  versions        QuestionVersion[]
+  mistakeEntries  MistakeNotebookEntry[]
+
+  @@index([boardId, classId, subjectId, lifecycle])
+  @@index([chapterId, topicId])
+  @@index([schoolId])
+}
+
+/// Immutable version of a Question so historical attempts never drift.
+model QuestionVersion {
+  id            String   @id @default(uuid()) @db.Uuid
+  questionId    String   @db.Uuid
+  versionNumber Int
+  prompt        String
+  promptTa      String?
+  mediaAssetId  String?  @db.Uuid
+  options       Json?
+  matchingPairs Json?
+  correctAnswer Json
+  explanation   String?
+  unitLabel     String?
+  rubricId      String?  @db.Uuid
+  marks         Decimal  @db.Decimal(6, 2)
+  createdById   String   @db.Uuid
+  createdAt     DateTime @default(now())
+
+  question        Question         @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  mediaAsset      ContentAsset?    @relation(fields: [mediaAssetId], references: [id], onDelete: SetNull)
+  rubric          Rubric?          @relation(fields: [rubricId], references: [id], onDelete: SetNull)
+  createdBy       User             @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  answerOptions   QuestionOption[]
+  assessmentItems AssessmentItem[]
+
+  @@unique([questionId, versionNumber])
+}
+
+/// Normalized answer options for objective question types.
+model QuestionOption {
+  id                String   @id @default(uuid()) @db.Uuid
+  questionVersionId String   @db.Uuid
+  optionKey         String
+  text              String
+  textTa            String?
+  isCorrect         Boolean  @default(false)
+  displayOrder      Int
+  createdAt         DateTime @default(now())
+
+  questionVersion QuestionVersion @relation(fields: [questionVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionVersionId, optionKey])
+  @@index([questionVersionId, displayOrder])
+}
+
+/// Assessment / exam paper configuration (including chapter-gate progression flag).
+model Assessment {
+  id                String           @id @default(uuid()) @db.Uuid
+  schoolId          String           @db.Uuid
+  academicYearId    String           @db.Uuid
+  boardId           String           @db.Uuid
+  syllabusVersionId String           @db.Uuid
+  classId           String           @db.Uuid
+  subjectId         String           @db.Uuid
+  chapterId         String?          @db.Uuid
+  topicId           String?          @db.Uuid
+  createdById       String           @db.Uuid
+  title             String
+  assessmentType    AssessmentType
+  instructions      String?
+  durationMinutes   Int
+  totalMarks        Decimal          @db.Decimal(8, 2)
+  passThresholdPct  Decimal          @default(70.00) @db.Decimal(5, 2)
+  maxAttempts       Int              @default(3)
+  attemptPolicy     AttemptPolicy    @default(LATEST)
+  shuffleQuestions  Boolean          @default(false)
+  shuffleOptions    Boolean          @default(false)
+  negativeMarking   Boolean          @default(false)
+  isGraded          Boolean          @default(true)
+  isProgressionGate Boolean          @default(false)
+  aiRestricted      Boolean          @default(true)
+  availableFrom     DateTime?
+  dueAt             DateTime?
+  lifecycle         ContentLifecycle @default(DRAFT)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  school           School                  @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYear     AcademicYear            @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  board            Board                   @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  syllabusVersion  SyllabusVersion         @relation(fields: [syllabusVersionId], references: [id], onDelete: Restrict)
+  class            Class                   @relation(fields: [classId], references: [id], onDelete: Restrict)
+  subject          Subject                 @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  chapter          Chapter?                @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  topic            Topic?                  @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  createdBy        User                    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  sections         AssessmentSection[]
+  items            AssessmentItem[]
+  attempts         Attempt[]
+  scores           Score[]
+  progressionEvals ProgressionEvaluation[]
+  facultyOverrides FacultyOverride[]
+
+  @@index([schoolId, subjectId, chapterId])
+  @@index([boardId, classId, lifecycle])
+}
+
+/// Optional section inside a structured exam/assessment.
+model AssessmentSection {
+  id           String   @id @default(uuid()) @db.Uuid
+  assessmentId String   @db.Uuid
+  sectionOrder Int
+  title        String
+  instructions String?
+  totalMarks   Decimal  @db.Decimal(8, 2)
+  createdAt    DateTime @default(now())
+
+  assessment Assessment       @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  items      AssessmentItem[]
+
+  @@unique([assessmentId, sectionOrder])
+}
+
+/// Link between an Assessment and a pinned QuestionVersion.
+model AssessmentItem {
+  id                String   @id @default(uuid()) @db.Uuid
+  assessmentId      String   @db.Uuid
+  sectionId         String?  @db.Uuid
+  questionVersionId String   @db.Uuid
+  itemOrder         Int
+  marks             Decimal  @db.Decimal(6, 2)
+  negativeMarks     Decimal  @default(0) @db.Decimal(6, 2)
+  isRequired        Boolean  @default(true)
+  createdAt         DateTime @default(now())
+
+  assessment      Assessment         @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  section         AssessmentSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  questionVersion QuestionVersion    @relation(fields: [questionVersionId], references: [id], onDelete: Restrict)
+  responses       Response[]
+
+  @@unique([assessmentId, itemOrder])
+  @@unique([assessmentId, questionVersionId])
+}
+
+/// Student quiz/exam attempt with idempotency key and server-side cutoff.
+model Attempt {
+  id              String        @id @default(uuid()) @db.Uuid
+  schoolId        String        @db.Uuid
+  assessmentId    String        @db.Uuid
+  studentUserId   String        @db.Uuid
+  attemptNumber   Int
+  idempotencyKey  String        @unique
+  status          AttemptStatus @default(IN_PROGRESS)
+  startedAt       DateTime      @default(now())
+  serverCutoffAt  DateTime
+  submittedAt     DateTime?
+  finalizedAt     DateTime?
+  durationSeconds Int?
+  isValid         Boolean       @default(true)
+  invalidReason   String?
+  ipAddress       String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  school             School                  @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  assessment         Assessment              @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  student            User                    @relation(fields: [studentUserId], references: [id], onDelete: Restrict)
+  responses          Response[]
+  score              Score?
+  facultyEvaluations FacultyEvaluation[]
+  regradeRequests    RegradeRequest[]
+  progressionEvals   ProgressionEvaluation[]
+  facultyOverrides   FacultyOverride[]
+  mistakeEntries     MistakeNotebookEntry[]
+
+  @@unique([assessmentId, studentUserId, attemptNumber])
+  @@index([schoolId, studentUserId, status])
+}
+
+/// Student response for one AssessmentItem (supports autosave and manual/auto grading).
+model Response {
+  id                 String        @id @default(uuid()) @db.Uuid
+  attemptId          String        @db.Uuid
+  assessmentItemId   String        @db.Uuid
+  answerPayload      Json
+  isMarkedForReview  Boolean       @default(false)
+  timeSpentSeconds   Int           @default(0)
+  isCorrect          Boolean?
+  autoAwardedMarks   Decimal?      @db.Decimal(6, 2)
+  manualAwardedMarks Decimal?      @db.Decimal(6, 2)
+  finalMarks         Decimal?      @db.Decimal(6, 2)
+  gradingStatus      GradingStatus @default(UNGRADED)
+  evaluatorId        String?       @db.Uuid
+  evaluatedAt        DateTime?
+  feedback           String?
+  autosavedAt        DateTime      @default(now())
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  attempt            Attempt             @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  assessmentItem     AssessmentItem      @relation(fields: [assessmentItemId], references: [id], onDelete: Restrict)
+  evaluator          User?               @relation("ResponseEvaluator", fields: [evaluatorId], references: [id], onDelete: SetNull)
+  facultyEvaluations FacultyEvaluation[]
+
+  @@unique([attemptId, assessmentItemId])
+  @@index([gradingStatus])
+}
+
+/// Finalized assessment score. NEVER mutated by a faculty override!
+/// Uses exact Decimal precision so 69.995% or 70.000% is never rounded up.
+model Score {
+  id            String    @id @default(uuid()) @db.Uuid
+  schoolId      String    @db.Uuid
+  attemptId     String    @unique @db.Uuid
+  assessmentId  String    @db.Uuid
+  studentUserId String    @db.Uuid
+  earnedMarks   Decimal   @db.Decimal(10, 4)
+  maxMarks      Decimal   @db.Decimal(10, 4)
+  rawPercentage Decimal   @db.Decimal(10, 6)
+  isProvisional Boolean   @default(false)
+  isFinalized   Boolean   @default(false)
+  gradedById    String?   @db.Uuid
+  finalizedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  school           School                  @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  attempt          Attempt                 @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  assessment       Assessment              @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  student          User                    @relation("ScoreStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
+  gradedBy         User?                   @relation("ScoreGradedBy", fields: [gradedById], references: [id], onDelete: SetNull)
+  regradeRequests  RegradeRequest[]
+  progressionEvals ProgressionEvaluation[]
+
+  @@index([schoolId, studentUserId, assessmentId])
+}
+
+/// Faculty subjective / rubric evaluation record.
+model FacultyEvaluation {
+  id                String                @id @default(uuid()) @db.Uuid
+  schoolId          String                @db.Uuid
+  attemptId         String                @db.Uuid
+  responseId        String?               @db.Uuid
+  evaluatorId       String                @db.Uuid
+  rubricId          String?               @db.Uuid
+  marksAwarded      Decimal               @db.Decimal(6, 2)
+  criteriaBreakdown Json?
+  remarks           String?
+  status            EvaluationDraftStatus @default(DRAFT)
+  evaluatedAt       DateTime              @default(now())
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  attempt   Attempt   @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  response  Response? @relation(fields: [responseId], references: [id], onDelete: SetNull)
+  evaluator User      @relation(fields: [evaluatorId], references: [id], onDelete: Restrict)
+  rubric    Rubric?   @relation(fields: [rubricId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, attemptId])
+}
+
+/// Audited regrade request workflow (never silently erases prior scores or evaluations).
+model RegradeRequest {
+  id                  String        @id @default(uuid()) @db.Uuid
+  schoolId            String        @db.Uuid
+  attemptId           String        @db.Uuid
+  scoreId             String        @db.Uuid
+  requestedById       String        @db.Uuid
+  reviewedById        String?       @db.Uuid
+  reason              String
+  status              RegradeStatus @default(OPEN)
+  previousEarnedMarks Decimal       @db.Decimal(10, 4)
+  newEarnedMarks      Decimal?      @db.Decimal(10, 4)
+  decisionNotes       String?
+  resolvedAt          DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  school      School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  attempt     Attempt @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  score       Score  @relation(fields: [scoreId], references: [id], onDelete: Restrict)
+  requestedBy User   @relation("RegradeRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  reviewedBy  User?  @relation("RegradeReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, status])
+}
+
+/// Versioned progression rule policy. Default: strictly GT (>) 70.00%.
+model ProgressionPolicy {
+  id                         String        @id @default(uuid()) @db.Uuid
+  schoolId                   String        @db.Uuid
+  boardId                    String?       @db.Uuid
+  subjectId                  String?       @db.Uuid
+  versionNumber              Int
+  thresholdPct               Decimal       @default(70.00) @db.Decimal(5, 2)
+  comparisonOperator         String        @default("GT")
+  attemptPolicy              AttemptPolicy @default(LATEST)
+  requireCoordinatorApproval Boolean       @default(true)
+  allowFirstChapterUnlocked  Boolean       @default(true)
+  isActive                   Boolean       @default(true)
+  effectiveFrom              DateTime      @default(now())
+  effectiveTo                DateTime?
+  createdById                String        @db.Uuid
+  createdAt                  DateTime      @default(now())
+  updatedAt                  DateTime      @updatedAt
+
+  school           School                  @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  board            Board?                  @relation(fields: [boardId], references: [id], onDelete: SetNull)
+  subject          Subject?                @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  createdBy        User                    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  progressionEvals ProgressionEvaluation[]
+
+  @@unique([schoolId, versionNumber])
+  @@index([schoolId, isActive])
+}
+
+/// Immutable evaluation record capturing exact inputs for every progression decision.
+/// Regrades append a NEW row instead of mutating history.
+model ProgressionEvaluation {
+  id                 String           @id @default(uuid()) @db.Uuid
+  schoolId           String           @db.Uuid
+  studentUserId      String           @db.Uuid
+  chapterId          String           @db.Uuid
+  targetChapterId    String?          @db.Uuid
+  assessmentId       String           @db.Uuid
+  attemptId          String           @db.Uuid
+  scoreId            String           @db.Uuid
+  policyId           String           @db.Uuid
+  syllabusVersionId  String           @db.Uuid
+  earnedMarks        Decimal          @db.Decimal(10, 4)
+  maxMarks           Decimal          @db.Decimal(10, 4)
+  thresholdPct       Decimal          @db.Decimal(5, 2)
+  comparisonOperator String           @default("GT")
+  attemptPolicy      AttemptPolicy
+  resultState        ProgressionState
+  passedStrictRule   Boolean
+  reason             String?
+  evaluatedAt        DateTime         @default(now())
+  createdAt          DateTime         @default(now())
+
+  school          School            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student         User              @relation(fields: [studentUserId], references: [id], onDelete: Restrict)
+  chapter         Chapter           @relation("EvalSourceChapter", fields: [chapterId], references: [id], onDelete: Restrict)
+  targetChapter   Chapter?          @relation("EvalTargetChapter", fields: [targetChapterId], references: [id], onDelete: Restrict)
+  assessment      Assessment        @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  attempt         Attempt           @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  score           Score             @relation(fields: [scoreId], references: [id], onDelete: Restrict)
+  policy          ProgressionPolicy @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  syllabusVersion SyllabusVersion   @relation(fields: [syllabusVersionId], references: [id], onDelete: Restrict)
+  chapterUnlocks  ChapterUnlock[]
+
+  @@index([schoolId, studentUserId, chapterId, evaluatedAt])
+  @@index([attemptId])
+}
+
+/// Authoritative unlock grant per (student, chapter, syllabusVersion). Prevents duplicates & cross-syllabus carry-over.
+model ChapterUnlock {
+  id                String           @id @default(uuid()) @db.Uuid
+  schoolId          String           @db.Uuid
+  studentUserId     String           @db.Uuid
+  chapterId         String           @db.Uuid
+  syllabusVersionId String           @db.Uuid
+  unlockSource      UnlockSource
+  state             ProgressionState @default(UNLOCKED)
+  evaluationId      String?          @db.Uuid
+  overrideId        String?          @db.Uuid
+  unlockedAt        DateTime         @default(now())
+  flaggedForReview  Boolean          @default(false)
+  flagReason        String?
+  revokedAt         DateTime?
+  revokedById       String?          @db.Uuid
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  school          School                 @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student         User                   @relation("UnlockStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
+  chapter         Chapter                @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  syllabusVersion SyllabusVersion        @relation(fields: [syllabusVersionId], references: [id], onDelete: Restrict)
+  evaluation      ProgressionEvaluation? @relation(fields: [evaluationId], references: [id], onDelete: SetNull)
+  override        FacultyOverride?       @relation(fields: [overrideId], references: [id], onDelete: SetNull)
+  revokedBy       User?                  @relation("UnlockRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+
+  @@unique([studentUserId, chapterId, syllabusVersionId])
+  @@index([schoolId, studentUserId, state])
+}
+
+/// Faculty manual chapter unlock override request. Original score is never altered.
+model FacultyOverride {
+  id                   String         @id @default(uuid()) @db.Uuid
+  schoolId             String         @db.Uuid
+  studentUserId        String         @db.Uuid
+  sourceChapterId      String         @db.Uuid
+  targetChapterId      String         @db.Uuid
+  assessmentId         String         @db.Uuid
+  attemptId            String?        @db.Uuid
+  syllabusVersionId    String         @db.Uuid
+  originalScorePct     Decimal        @db.Decimal(10, 6)
+  requiredThresholdPct Decimal        @default(70.00) @db.Decimal(5, 2)
+  requestedById        String         @db.Uuid
+  reasonCode           String
+  reasonText           String
+  supportingEvidence   String
+  status               OverrideStatus @default(PENDING)
+  submittedAt          DateTime       @default(now())
+  resolvedAt           DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  school          School             @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student         User               @relation("OverrideStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
+  sourceChapter   Chapter            @relation("OverrideSourceChapter", fields: [sourceChapterId], references: [id], onDelete: Restrict)
+  targetChapter   Chapter            @relation("OverrideTargetChapter", fields: [targetChapterId], references: [id], onDelete: Restrict)
+  assessment      Assessment         @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  attempt         Attempt?           @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  syllabusVersion SyllabusVersion    @relation(fields: [syllabusVersionId], references: [id], onDelete: Restrict)
+  requestedBy     User               @relation("OverrideRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  approvals       OverrideApproval[]
+  chapterUnlocks  ChapterUnlock[]
+
+  @@index([schoolId, status])
+  @@index([studentUserId, targetChapterId])
+}
+
+/// Coordinator/admin approval decision on a FacultyOverride.
+model OverrideApproval {
+  id         String         @id @default(uuid()) @db.Uuid
+  schoolId   String         @db.Uuid
+  overrideId String         @db.Uuid
+  approverId String         @db.Uuid
+  decision   OverrideStatus
+  comments   String
+  decidedAt  DateTime       @default(now())
+  createdAt  DateTime       @default(now())
+
+  school   School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  override FacultyOverride @relation(fields: [overrideId], references: [id], onDelete: Restrict)
+  approver User            @relation(fields: [approverId], references: [id], onDelete: Restrict)
+
+  @@index([overrideId, decidedAt])
+}
+
+// ============================================================================
+// 6. TREASURE HUNT (PRESERVES EXISTING FRONTEND DATA STRUCTURES)
+// ============================================================================
+
+/// Master catalogue of gemstone keys awarded upon passing unit checkpoints (>70%).
+model TreasureKey {
+  id          String   @id @default(uuid()) @db.Uuid
+  gemId       GemKeyId @unique
+  name        String
+  colorHex    String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  checkpoints TreasureCheckpoint[]
+  inventory   TreasureKeyInventory[]
+}
+
+/// Subject-specific Treasure Hunt adventure map.
+model TreasureMap {
+  id               String   @id @default(uuid()) @db.Uuid
+  mapKey           String   @unique
+  schoolId         String?  @db.Uuid
+  subjectCode      String
+  boardId          String?  @db.Uuid
+  classId          String?  @db.Uuid
+  subjectId        String?  @db.Uuid
+  name             String
+  themeName        String
+  tagline          String
+  iconKey          String
+  primaryHex       String
+  secondaryHex     String
+  trophyTitle      String
+  totalCheckpoints Int      @default(5)
+  isActive         Boolean  @default(true)
+  displayOrder     Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  school            School?                   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  board             Board?                    @relation(fields: [boardId], references: [id], onDelete: SetNull)
+  class             Class?                    @relation(fields: [classId], references: [id], onDelete: SetNull)
+  subject           Subject?                  @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  checkpoints       TreasureCheckpoint[]
+  chestReward       TreasureChestReward?
+  studentProgresses TreasureStudentProgress[]
+  rewardHistory     TreasureRewardHistory[]
+
+  @@index([subjectCode, isActive])
+  @@index([schoolId])
+}
+
+/// Unit checkpoint along a subject treasure map.
+model TreasureCheckpoint {
+  id               String   @id @default(uuid()) @db.Uuid
+  mapId            String   @db.Uuid
+  unitId           String?  @db.Uuid
+  chapterId        String?  @db.Uuid
+  topicId          String?  @db.Uuid
+  checkpointCode   String   @unique
+  unitNumber       Int
+  chapterCode      String
+  title            String
+  shortTitle       String
+  description      String
+  durationMin      Int      @default(8)
+  gemId            GemKeyId
+  treasureKeyId    String   @db.Uuid
+  keyLabel         String
+  passThresholdPct Decimal  @default(70.00) @db.Decimal(5, 2)
+  displayOrder     Int
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  map                TreasureMap                  @relation(fields: [mapId], references: [id], onDelete: Restrict)
+  unit               Unit?                        @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  chapter            Chapter?                     @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  topic              Topic?                       @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  treasureKey        TreasureKey                  @relation(fields: [treasureKeyId], references: [id], onDelete: Restrict)
+  quiz               TreasureQuiz?
+  checkpointProgress TreasureCheckpointProgress[]
+  quizAttempts       TreasureQuizAttempt[]
+  keyInventory       TreasureKeyInventory[]
+
+  @@unique([mapId, unitNumber])
+  @@index([mapId, displayOrder])
+}
+
+/// Quiz attached to a Treasure Hunt unit checkpoint.
+model TreasureQuiz {
+  id               String   @id @default(uuid()) @db.Uuid
+  checkpointId     String   @unique @db.Uuid
+  title            String
+  instructions     String?
+  durationMin      Int      @default(8)
+  passThresholdPct Decimal  @default(70.00) @db.Decimal(5, 2)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  checkpoint TreasureCheckpoint     @relation(fields: [checkpointId], references: [id], onDelete: Cascade)
+  questions  TreasureQuizQuestion[]
+  attempts   TreasureQuizAttempt[]
+}
+
+/// Question inside a Treasure Hunt checkpoint quiz.
+model TreasureQuizQuestion {
+  id            String   @id @default(uuid()) @db.Uuid
+  quizId        String   @db.Uuid
+  externalKey   String   @unique
+  questionText  String
+  options       Json
+  correctIndex  Int
+  explanation   String
+  topicTag      String
+  questionOrder Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  quiz TreasureQuiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@unique([quizId, questionOrder])
+}
+
+/// Permanent student adventure progress per subject treasure map.
+model TreasureStudentProgress {
+  id                       String    @id @default(uuid()) @db.Uuid
+  schoolId                 String    @db.Uuid
+  studentUserId            String    @db.Uuid
+  mapId                    String    @db.Uuid
+  started                  Boolean   @default(false)
+  completedCheckpointsCount Int      @default(0)
+  keysCollectedCount       Int       @default(0)
+  treasureOpened           Boolean   @default(false)
+  openedAt                 DateTime?
+  lastPlayedAt             DateTime?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  school  School      @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student User        @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  map     TreasureMap @relation(fields: [mapId], references: [id], onDelete: Restrict)
+
+  @@unique([studentUserId, mapId])
+  @@index([schoolId, studentUserId])
+}
+
+/// Permanent student state per checkpoint (unlocked/available/in_progress/failed/completed).
+model TreasureCheckpointProgress {
+  id                String           @id @default(uuid()) @db.Uuid
+  schoolId          String           @db.Uuid
+  studentUserId     String           @db.Uuid
+  checkpointId      String           @db.Uuid
+  status            CheckpointStatus @default(LOCKED)
+  learningCompleted Boolean          @default(false)
+  bestScorePct      Decimal?         @db.Decimal(5, 2)
+  lastScorePct      Decimal?         @db.Decimal(5, 2)
+  attemptCount      Int              @default(0)
+  keyCollected      Boolean          @default(false)
+  inProgressState   Json?
+  lastAnswers       Json?
+  unlockedAt        DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  school     School             @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student    User               @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  checkpoint TreasureCheckpoint @relation(fields: [checkpointId], references: [id], onDelete: Restrict)
+
+  @@unique([studentUserId, checkpointId])
+  @@index([schoolId, studentUserId, status])
+}
+
+/// Immutable Treasure Hunt quiz attempt record with idempotency protection.
+model TreasureQuizAttempt {
+  id             String   @id @default(uuid()) @db.Uuid
+  schoolId       String   @db.Uuid
+  studentUserId  String   @db.Uuid
+  quizId         String   @db.Uuid
+  checkpointId   String   @db.Uuid
+  attemptNumber  Int
+  idempotencyKey String   @unique
+  answers        Json
+  correctCount   Int
+  incorrectCount Int
+  totalQuestions Int
+  scorePct       Decimal  @db.Decimal(5, 2)
+  passed         Boolean
+  isFirstKey     Boolean  @default(false)
+  submittedAt    DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  school           School                 @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student          User                   @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  quiz             TreasureQuiz           @relation(fields: [quizId], references: [id], onDelete: Restrict)
+  checkpoint       TreasureCheckpoint     @relation(fields: [checkpointId], references: [id], onDelete: Restrict)
+  awardedKeyRecord TreasureKeyInventory?
+
+  @@unique([studentUserId, quizId, attemptNumber])
+  @@index([schoolId, studentUserId, checkpointId])
+}
+
+/// Permanent student gemstone key inventory. Unique constraint prevents duplicate key awards.
+model TreasureKeyInventory {
+  id               String   @id @default(uuid()) @db.Uuid
+  schoolId         String   @db.Uuid
+  studentUserId    String   @db.Uuid
+  checkpointId     String   @db.Uuid
+  treasureKeyId    String   @db.Uuid
+  awardedAttemptId String?  @unique @db.Uuid
+  earnedAt         DateTime @default(now())
+  createdAt        DateTime @default(now())
+
+  school         School               @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student        User                 @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  checkpoint     TreasureCheckpoint   @relation(fields: [checkpointId], references: [id], onDelete: Restrict)
+  treasureKey    TreasureKey          @relation(fields: [treasureKeyId], references: [id], onDelete: Restrict)
+  awardedAttempt TreasureQuizAttempt? @relation(fields: [awardedAttemptId], references: [id], onDelete: SetNull)
+
+  @@unique([studentUserId, checkpointId])
+  @@index([schoolId, studentUserId])
+}
+
+/// Master reward definition for completing all checkpoints on a TreasureMap.
+model TreasureChestReward {
+  id                String   @id @default(uuid()) @db.Uuid
+  mapId             String   @unique @db.Uuid
+  badgeCode         String   @unique
+  title             String
+  description       String
+  requiredKeysCount Int
+  rewardMeta        Json?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  map           TreasureMap             @relation(fields: [mapId], references: [id], onDelete: Restrict)
+  rewardHistory TreasureRewardHistory[]
+}
+
+/// Permanent reward history. Unique constraint prevents duplicate chest reward claims!
+model TreasureRewardHistory {
+  id            String   @id @default(uuid()) @db.Uuid
+  schoolId      String   @db.Uuid
+  studentUserId String   @db.Uuid
+  rewardId      String   @db.Uuid
+  mapId         String   @db.Uuid
+  awardedAt     DateTime @default(now())
+  metadata      Json?
+  createdAt     DateTime @default(now())
+
+  school  School              @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student User                @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  reward  TreasureChestReward @relation(fields: [rewardId], references: [id], onDelete: Restrict)
+  map     TreasureMap         @relation(fields: [mapId], references: [id], onDelete: Restrict)
+
+  @@unique([studentUserId, rewardId])
+  @@index([schoolId, studentUserId])
+}
+
+// ============================================================================
+// 7. TEACHER & ACADEMIC OPERATIONS
+// ============================================================================
+
+/// Daily or period attendance session for a section/subject/live class.
+model AttendanceSession {
+  id             String   @id @default(uuid()) @db.Uuid
+  schoolId       String   @db.Uuid
+  academicYearId String   @db.Uuid
+  sectionId      String   @db.Uuid
+  subjectId      String?  @db.Uuid
+  teacherUserId  String   @db.Uuid
+  liveClassId    String?  @db.Uuid
+  sessionDate    DateTime @db.Date
+  periodNumber   Int      @default(1)
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  school       School             @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear       @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  section      Section            @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  subject      Subject?           @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  teacher      User               @relation("AttendanceTeacher", fields: [teacherUserId], references: [id], onDelete: Restrict)
+  liveClass    LiveClass?         @relation(fields: [liveClassId], references: [id], onDelete: SetNull)
+  records      AttendanceRecord[]
+
+  @@unique([schoolId, sectionId, sessionDate, periodNumber])
+  @@index([schoolId, sessionDate])
+}
+
+/// Individual student attendance entry for a session.
+model AttendanceRecord {
+  id            String           @id @default(uuid()) @db.Uuid
+  schoolId      String           @db.Uuid
+  sessionId     String           @db.Uuid
+  studentUserId String           @db.Uuid
+  status        AttendanceStatus
+  remarks       String?
+  markedById    String           @db.Uuid
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  school   School            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  session  AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student  User              @relation("AttendanceStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
+  markedBy User              @relation("AttendanceMarkedBy", fields: [markedById], references: [id], onDelete: Restrict)
+
+  @@unique([sessionId, studentUserId])
+  @@index([schoolId, studentUserId, status])
+}
+
+/// Weekly section timetable slot (conflict-protected per section/day/period).
+model TimetableEntry {
+  id             String   @id @default(uuid()) @db.Uuid
+  schoolId       String   @db.Uuid
+  academicYearId String   @db.Uuid
+  sectionId      String   @db.Uuid
+  subjectId      String   @db.Uuid
+  teacherUserId  String   @db.Uuid
+  dayOfWeek      Int
+  periodNumber   Int
+  startTime      String
+  endTime        String
+  room           String?
+  isLive         Boolean  @default(false)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  school       School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  section      Section      @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  subject      Subject      @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  teacher      User         @relation("TimetableTeacher", fields: [teacherUserId], references: [id], onDelete: Restrict)
+
+  @@unique([schoolId, academicYearId, sectionId, dayOfWeek, periodNumber])
+  @@index([schoolId, teacherUserId, dayOfWeek])
+}
+
+/// School academic calendar event (holidays, exams, deadlines, meetings).
+model CalendarEvent {
+  id             String            @id @default(uuid()) @db.Uuid
+  schoolId       String            @db.Uuid
+  academicYearId String?           @db.Uuid
+  title          String
+  eventType      CalendarEventType
+  startsAt       DateTime
+  endsAt         DateTime?
+  audience       Json?
+  description    String?
+  createdById    String            @db.Uuid
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  school       School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  createdBy    User          @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, startsAt])
+}
+
+/// Homework, assignment, group project, or practical lab record.
+model Assignment {
+  id                String           @id @default(uuid()) @db.Uuid
+  schoolId          String           @db.Uuid
+  academicYearId    String           @db.Uuid
+  sectionId         String           @db.Uuid
+  subjectId         String           @db.Uuid
+  chapterId         String?          @db.Uuid
+  topicId           String?          @db.Uuid
+  createdById       String           @db.Uuid
+  title             String
+  assignmentType    AssignmentType   @default(ASSIGNMENT)
+  instructions      String
+  maxMarks          Decimal          @db.Decimal(6, 2)
+  dueAt             DateTime
+  allowResubmission Boolean          @default(false)
+  references        Json?
+  rubricId          String?          @db.Uuid
+  lifecycle         ContentLifecycle @default(PUBLISHED)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  school       School                 @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYear AcademicYear           @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  section      Section                @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  subject      Subject                @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  chapter      Chapter?               @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  topic        Topic?                 @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  createdBy    User                   @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  rubric       Rubric?                @relation(fields: [rubricId], references: [id], onDelete: SetNull)
+  submissions  AssignmentSubmission[]
+
+  @@index([schoolId, sectionId, dueAt])
+}
+
+/// Student submission for an assignment or group project.
+model AssignmentSubmission {
+  id             String           @id @default(uuid()) @db.Uuid
+  schoolId       String           @db.Uuid
+  assignmentId   String           @db.Uuid
+  studentUserId  String           @db.Uuid
+  groupMembers   Json?
+  status         SubmissionStatus @default(NOT_STARTED)
+  submissionText String?
+  fileAssetId    String?          @db.Uuid
+  fileUrl        String?
+  obtainedMarks  Decimal?         @db.Decimal(6, 2)
+  feedback       String?
+  gradedById     String?          @db.Uuid
+  submittedAt    DateTime?
+  gradedAt       DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  school     School        @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  assignment Assignment    @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student    User          @relation("SubmissionStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
+  fileAsset  ContentAsset? @relation(fields: [fileAssetId], references: [id], onDelete: SetNull)
+  gradedBy   User?         @relation("SubmissionGradedBy", fields: [gradedById], references: [id], onDelete: SetNull)
+
+  @@unique([assignmentId, studentUserId])
+  @@index([schoolId, status])
+}
+
+/// Periodic student performance analytics snapshot (separates video completion from mastery).
+model StudentPerformanceSnapshot {
+  id                 String     @id @default(uuid()) @db.Uuid
+  schoolId           String     @db.Uuid
+  studentUserId      String     @db.Uuid
+  subjectId          String?    @db.Uuid
+  periodLabel        String
+  masteryPct         Decimal    @db.Decimal(5, 2)
+  videoCompletionPct Decimal    @db.Decimal(5, 2)
+  attendancePct      Decimal    @db.Decimal(5, 2)
+  assignmentAvgPct   Decimal    @db.Decimal(5, 2)
+  assessmentAvgPct   Decimal    @db.Decimal(5, 2)
+  riskLevel          RiskLevel?
+  computedAt         DateTime   @default(now())
+  createdAt          DateTime   @default(now())
+
+  school  School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student User     @relation(fields: [studentUserId], references: [id], onDelete: Cascade)
+  subject Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  @@unique([schoolId, studentUserId, subjectId, periodLabel])
+  @@index([schoolId, periodLabel])
+}
+
+/// Academic review / remediation intervention record.
+model InterventionRecord {
+  id                String             @id @default(uuid()) @db.Uuid
+  schoolId          String             @db.Uuid
+  studentUserId     String             @db.Uuid
+  ownerId           String             @db.Uuid
+  subjectId         String?            @db.Uuid
+  chapterId         String?            @db.Uuid
+  reason            String
+  evidence          String
+  recommendedAction String
+  dueAt             DateTime?
+  status            InterventionStatus @default(OPEN)
+  outcome           String?
+  resolvedAt        DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  school  School   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  student User     @relation("InterventionStudent", fields: [studentUserId], references: [id], onDelete: Restrict)
+  owner   User     @relation("InterventionOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  subject Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  chapter Chapter? @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, studentUserId, status])
+}
+
+// ============================================================================
+// 8. LIVE CLASSES, COMMUNICATION, NOTIFICATIONS, AI GOVERNANCE, SUPPORT & BILLING
+// ============================================================================
+
+/// Scheduled or completed live online class session.
+model LiveClass {
+  id               String          @id @default(uuid()) @db.Uuid
+  schoolId         String          @db.Uuid
+  academicYearId   String          @db.Uuid
+  sectionId        String          @db.Uuid
+  subjectId        String          @db.Uuid
+  chapterId        String?         @db.Uuid
+  teacherUserId    String          @db.Uuid
+  title            String
+  agenda           String?
+  roomCode         String          @unique
+  scheduledStartAt DateTime
+  scheduledEndAt   DateTime
+  meetingUrl       String?
+  recordingAssetId String?         @db.Uuid
+  transcriptText   String?
+  status           LiveClassStatus @default(SCHEDULED)
+  allowRecording   Boolean         @default(false)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  school             School              @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYear       AcademicYear        @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  section            Section             @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  subject            Subject             @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  chapter            Chapter?            @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  teacher            User                @relation(fields: [teacherUserId], references: [id], onDelete: Restrict)
+  recordingAsset     ContentAsset?       @relation("LiveClassRecording", fields: [recordingAssetId], references: [id], onDelete: SetNull)
+  attendanceSessions AttendanceSession[]
+
+  @@index([schoolId, scheduledStartAt, status])
+}
+
+/// School-wide or platform announcement.
+model Announcement {
+  id            String               @id @default(uuid()) @db.Uuid
+  schoolId      String?              @db.Uuid
+  authorId      String               @db.Uuid
+  title         String
+  body          String
+  audienceScope Json
+  priority      AnnouncementPriority @default(NORMAL)
+  publishedAt   DateTime?
+  expiresAt     DateTime?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  school School? @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  author User    @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, publishedAt])
+}
+
+/// Moderated messaging thread (teacher-parent, doubt clearing, announcements, support).
+model MessageThread {
+  id          String            @id @default(uuid()) @db.Uuid
+  schoolId    String            @db.Uuid
+  subjectLine String
+  threadType  MessageThreadType
+  createdById String            @db.Uuid
+  isModerated Boolean           @default(true)
+  closedAt    DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy User      @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  messages  Message[]
+
+  @@index([schoolId, threadType])
+}
+
+/// Individual message within a moderated thread.
+model Message {
+  id            String   @id @default(uuid()) @db.Uuid
+  threadId      String   @db.Uuid
+  senderId      String   @db.Uuid
+  body          String
+  isFlagged     Boolean  @default(false)
+  flaggedReason String?
+  sentAt        DateTime @default(now())
+
+  thread MessageThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  sender User          @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([threadId, sentAt])
+}
+
+/// Multi-channel user notification with delivery tracking.
+model Notification {
+  id              String               @id @default(uuid()) @db.Uuid
+  schoolId        String?              @db.Uuid
+  recipientUserId String               @db.Uuid
+  category        NotificationCategory
+  title           String
+  message         String
+  severity        NotificationSeverity @default(INFO)
+  routeHint       String?
+  metadata        Json?
+  isRead          Boolean              @default(false)
+  readAt          DateTime?
+  channel         NotificationChannel  @default(IN_APP)
+  deliveryStatus  DeliveryStatus       @default(SENT)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  school    School? @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  recipient User    @relation(fields: [recipientUserId], references: [id], onDelete: Cascade)
+
+  @@index([recipientUserId, isRead, createdAt])
+  @@index([schoolId, category])
+}
+
+/// Per-user notification channel and quiet-hours preference.
+model NotificationPreference {
+  id              String               @id @default(uuid()) @db.Uuid
+  userId          String               @db.Uuid
+  category        NotificationCategory
+  inAppEnabled    Boolean              @default(true)
+  emailEnabled    Boolean              @default(true)
+  smsEnabled      Boolean              @default(false)
+  quietHoursStart String?
+  quietHoursEnd   String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category])
+}
+
+/// Registry of versioned AI prompt templates for provenance & auditability.
+model PromptVersion {
+  id            String   @id @default(uuid()) @db.Uuid
+  code          String
+  versionNumber Int
+  purpose       String
+  systemPrompt  String
+  modelProvider String
+  modelName     String
+  isActive      Boolean  @default(true)
+  createdById   String   @db.Uuid
+  createdAt     DateTime @default(now())
+
+  createdBy User    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  aiJobs    AIJob[]
+
+  @@unique([code, versionNumber])
+}
+
+/// Asynchronous AI content / video generation job tracker.
+model AIJob {
+  id              String      @id @default(uuid()) @db.Uuid
+  schoolId        String?     @db.Uuid
+  requestedById   String      @db.Uuid
+  topicId         String?     @db.Uuid
+  promptVersionId String?     @db.Uuid
+  jobType         AIJobType
+  status          AIJobStatus @default(QUEUED)
+  inputPayload    Json
+  outputPayload   Json?
+  errorMessage    String?
+  attempts        Int         @default(0)
+  startedAt       DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  school          School?          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  requestedBy     User             @relation(fields: [requestedById], references: [id], onDelete: Restrict)
+  topic           Topic?           @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  promptVersion   PromptVersion?   @relation(fields: [promptVersionId], references: [id], onDelete: SetNull)
+  generatedAssets GeneratedAsset[]
+
+  @@index([status, createdAt])
+  @@index([schoolId, jobType])
+}
+
+/// AI-generated artifact awaiting mandatory human review before publication.
+model GeneratedAsset {
+  id               String               @id @default(uuid()) @db.Uuid
+  schoolId         String?              @db.Uuid
+  aiJobId          String               @db.Uuid
+  topicId          String?              @db.Uuid
+  assetType        GeneratedAssetType
+  title            String
+  content          Json?
+  storageKey       String?
+  modelProvider    String
+  promptVersion    String?
+  sourceRefs       Json?
+  status           GeneratedAssetStatus @default(REVIEW_REQUIRED)
+  publishedAssetId String?              @db.Uuid
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  school          School?          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  aiJob           AIJob            @relation(fields: [aiJobId], references: [id], onDelete: Restrict)
+  topic           Topic?           @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  reviewDecisions ReviewDecision[]
+
+  @@index([status, createdAt])
+  @@index([aiJobId])
+}
+
+/// Mandatory human reviewer approval/rejection gate for content & AI outputs.
+model ReviewDecision {
+  id               String             @id @default(uuid()) @db.Uuid
+  schoolId         String?            @db.Uuid
+  reviewerId       String             @db.Uuid
+  contentAssetId   String?            @db.Uuid
+  lessonId         String?            @db.Uuid
+  videoLessonId    String?            @db.Uuid
+  generatedAssetId String?            @db.Uuid
+  decision         ReviewDecisionType
+  comments         String
+  checklist        Json?
+  decidedAt        DateTime           @default(now())
+  createdAt        DateTime           @default(now())
+
+  school         School?         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  reviewer       User            @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  contentAsset   ContentAsset?   @relation(fields: [contentAssetId], references: [id], onDelete: SetNull)
+  lesson         Lesson?         @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  videoLesson    VideoLesson?    @relation(fields: [videoLessonId], references: [id], onDelete: SetNull)
+  generatedAsset GeneratedAsset? @relation(fields: [generatedAssetId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, decision])
+  @@index([reviewerId, decidedAt])
+}
+
+/// Support ticket with masked contact fields and temporary access approval tracking.
+model SupportTicket {
+  id              String                @id @default(uuid()) @db.Uuid
+  schoolId        String?               @db.Uuid
+  ticketCode      String                @unique
+  requesterUserId String?               @db.Uuid
+  requesterName   String
+  maskedEmail     String
+  maskedPhone     String
+  requesterRole   String
+  assignedToId    String?               @db.Uuid
+  category        String
+  subject         String
+  description     String
+  priority        TicketPriority        @default(MEDIUM)
+  status          TicketStatus          @default(OPEN)
+  accessApproval  SupportAccessApproval @default(NOT_REQUESTED)
+  resolutionNotes String?
+  resolvedAt      DateTime?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  school        School? @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  requesterUser User?   @relation("TicketRequester", fields: [requesterUserId], references: [id], onDelete: SetNull)
+  assignedTo    User?   @relation("TicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([status, priority])
+  @@index([schoolId])
+}
+
+/// Audited authorized report/data export request with expiry.
+model ExportRequest {
+  id            String       @id @default(uuid()) @db.Uuid
+  schoolId      String       @db.Uuid
+  requestedById String       @db.Uuid
+  exportType    String
+  filters       Json?
+  status        ExportStatus @default(PENDING)
+  storageKey    String?
+  expiresAt     DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  school      School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  requestedBy User   @relation(fields: [requestedById], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, status])
+}
+
+/// SaaS subscription plan (D17 / BACKEND_BUILD_PROMPT.md).
+model SubscriptionPlan {
+  id             String       @id @default(uuid()) @db.Uuid
+  code           String       @unique
+  name           String
+  tier           PlanTier
+  priceInr       Decimal      @db.Decimal(10, 2)
+  billingCycle   BillingCycle
+  maxSeats       Int
+  storageQuotaGb Int
+  aiQuotaMonthly Int
+  features       Json
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  subscriptions Subscription[]
+}
+
+/// Tenant subscription entitlement (kept separate from academic history access).
+model Subscription {
+  id                     String             @id @default(uuid()) @db.Uuid
+  schoolId               String             @db.Uuid
+  planId                 String             @db.Uuid
+  status                 SubscriptionStatus @default(TRIAL)
+  currentPeriodStart     DateTime
+  currentPeriodEnd       DateTime
+  cancelledAt            DateTime?
+  externalSubscriptionId String?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  school   School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  plan     SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  invoices Invoice[]
+
+  @@index([schoolId, status])
+}
+
+/// Tenant invoice record.
+model Invoice {
+  id             String        @id @default(uuid()) @db.Uuid
+  schoolId       String        @db.Uuid
+  subscriptionId String        @db.Uuid
+  invoiceNumber  String        @unique
+  amountInr      Decimal       @db.Decimal(10, 2)
+  taxInr         Decimal       @db.Decimal(10, 2)
+  totalInr       Decimal       @db.Decimal(10, 2)
+  status         InvoiceStatus @default(DRAFT)
+  dueDate        DateTime      @db.Date
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  school       School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  payments     Payment[]
+
+  @@index([schoolId, status])
+}
+
+/// Idempotent payment transaction record.
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  schoolId          String        @db.Uuid
+  invoiceId         String        @db.Uuid
+  provider          String
+  externalPaymentId String        @unique
+  idempotencyKey    String        @unique
+  amountInr         Decimal       @db.Decimal(10, 2)
+  status            PaymentStatus @default(PENDING)
+  paidAt            DateTime?
+  webhookPayload    Json?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  school  School  @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, status])
+}
+
+/// Platform-wide and tenant-overridable feature flags (Super Admin).
+model FeatureFlag {
+  id              String   @id @default(uuid()) @db.Uuid
+  key             String   @unique
+  description     String
+  isEnabledGlobal Boolean  @default(false)
+  tenantOverrides Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }
