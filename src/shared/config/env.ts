@@ -30,7 +30,7 @@ const envSchema = z
     STEP_UP_TTL_MINUTES: z.coerce.number().int().positive().default(10),
     INVITE_TTL_HOURS: z.coerce.number().int().positive().default(72),
     RESET_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(30),
-    AUTH_MESSAGE_SENDER: z.enum(['mock', 'disabled', 'resend']).default('mock'),
+    AUTH_MESSAGE_SENDER: z.enum(['mock', 'disabled', 'resend', 'mailpit']).default('mock'),
     RESEND_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(3).default('LMS Platform <onboarding@resend.dev>'),
     FRONTEND_URL: z.url().default('http://localhost:5173'),
@@ -81,6 +81,13 @@ const envSchema = z
         code: 'custom',
         path: ['VIDEO_PROVIDER'],
         message: 'Mock video provider cannot be enabled in production.',
+      });
+    }
+    if (data.AUTH_MESSAGE_SENDER === 'mailpit' && data.NODE_ENV !== 'development') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['AUTH_MESSAGE_SENDER'],
+        message: 'Mailpit sender is restricted to development.',
       });
     }
     if (data.NODE_ENV === 'production' && data.AUTH_MESSAGE_SENDER === 'mock') {

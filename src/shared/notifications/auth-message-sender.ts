@@ -1,4 +1,5 @@
 import type { Env } from '../config/env.js';
+import { MailpitAuthMessageSender } from './mailpit-auth-message-sender.js';
 
 export interface AuthMessage {
   to: string;
@@ -140,6 +141,9 @@ export class ResendAuthMessageSender implements AuthMessageSender {
 }
 
 export function createAuthMessageSender(env: Env): AuthMessageSender {
+  if (env.AUTH_MESSAGE_SENDER === 'mailpit') {
+    return new MailpitAuthMessageSender(env.NODE_ENV);
+  }
   if (env.AUTH_MESSAGE_SENDER === 'resend') {
     if (!env.RESEND_API_KEY) {
       throw new Error('RESEND_API_KEY is required when AUTH_MESSAGE_SENDER=resend.');
