@@ -56,7 +56,9 @@ test('student dashboard, chapter progression and assessment attempt payloads mat
     'GET /assessment/student/summary':{items:[{assessmentId:'assessment',chapterId:'chapter',title:'Quiz',status:'NOT_STARTED',maxAttempts:3,attemptsUsed:0,latestPublishedScore:{percentage:'75.00'}}],total:1},
     'GET /curriculum/syllabi':{items:[{id:'syllabus',title:'Math',subject:{name:'Math'}}],total:1},
     'GET /assessment/progression/chapters':c=>{assert.match(c.search,/syllabusVersionId=syllabus/);return {thresholdPercent:'70',chapters:[{chapterId:'chapter',title:'Algebra',state:'UNLOCKED',scorePercent:null}]};},
-    'GET /subjects/student/assigned':{items:[{name:'Science',chapters:[{id:'managed',title:'Motion'}]}]},
+    'GET /assignments':{items:[{title:'Worksheet',status:'PUBLISHED',dueAt:'tomorrow'}]},
+    ['GET /attendance/students/'+user().id]:{items:[{status:'PRESENT',session:{sessionDate:'today'}}]},
+    'GET /curriculum/syllabi/syllabus':{syllabus:{id:'syllabus',title:'Math',units:[]}},
     'GET /assessment/assessments/assessment':{assessment:{title:'Quiz',thresholdPercent:'70'},items:[{id:'item',prompt:'Question',questionType:'MCQ_SINGLE',options:['A','B'],marks:'1'}]},
     'GET /assessment/attempts/mine':{items:[],total:0},
     'POST /assessment/assessments/assessment/attempts':{attempt:{id:'attempt'}},
@@ -65,7 +67,7 @@ test('student dashboard, chapter progression and assessment attempt payloads mat
   });
   await api.login({email:'sample@example.local',password:'fixture-password'});
   const d=await api.dashboard();assert.equal(d.role,'STUDENT');assert.equal(d.results[0].percentage,'75.00');assert.equal(d.sections.lessons[0].title,'Algebra');
-  const chapters=await api.chapters();assert.equal(chapters[0].tests[0].assessmentId,'assessment');assert.equal(chapters[1].status,'PUBLISHED');
+  const chapters=await api.chapters();assert.equal(chapters[0].tests[0].assessmentId,'assessment');assert.equal(chapters.length,1);assert.equal(chapters[0].syllabusVersionId,'syllabus');assert.equal((await api.syllabusDetail('syllabus')).title,'Math');assert.equal(d.sections.assignments[0].title,'Worksheet');assert.equal(d.sections.attendance[0].status,'PRESENT');assert.ok(!calls.some(c=>c.route.includes('/subjects/student/assigned')));
   const session=await api.test('assessment');assert.equal(session.attemptId,'attempt');assert.deepEqual(session.questions[0].options,['A','B']);
   await api.saveResponses(session.attemptId,[{assessmentItemId:'item',answer:'A'}]);
   const submitted=await api.submitTest(session,[{assessmentItemId:'item',answer:'A'}]);assert.equal(submitted.attempt.status,'FINALIZED');

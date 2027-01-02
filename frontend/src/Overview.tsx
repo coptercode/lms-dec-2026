@@ -1,45 +1,27 @@
-import type { Dashboard } from "./api";
+import type { Dashboard, Role } from "./api";
 import { TreasureQuestCard } from "./TreasureQuest";
-import { HeroArt, Medal, Tile } from "./Kuest";
-import { Person, looks, roleLabels } from "./People";
-import { Bars, Empty, label } from "./ui";
-
-
-export function Overview({ data, lists }: { data: Dashboard; lists: string[] }) {
-  const student = data.role === "STUDENT";
-  const results = data.results;
-  const avg = results.length ? Math.round(results.reduce((t, r) => t + Number(r.percentage), 0) / results.length) : 0;
-  const rank = results.length ? "Results released" : "Explorer";
-  const start = student ? "courses" : lists[0];
-
-  return (
-    <>
-      <section className="panel mb-5">
-        <div className="p-6"><h2 className="title text-2xl">Learn, Play and Grow!</h2>
-          <p className="my-3 text-slate-600">{student ? "Learn your chapters, practise on the islands and track your progress." : data.school ?? "All institutions"}</p>
-          {student && lists.includes("rewards") && <a href="#rewards" className="mr-3 inline-flex min-h-11 items-center rounded-full border border-ink px-5 font-semibold">View Rewards</a>}
-          {start && <a href={`#${start}`} className="btn inline-flex items-center">Get Started</a>}
-        </div>
-        <div className="art"><HeroArt /></div>
-      </section>
-      <h2 className="mb-2 font-bold">Overview</h2>
-      <div className="mb-5 grid gap-4 md:grid-cols-3">
-        <div className="card text-center"><div className="mx-auto h-20 w-20 overflow-hidden rounded-full border-4 border-[#f4a62a] bg-cyan"><Person {...looks[0]} width={72} /></div><b>{data.name}</b><p className="text-xs text-slate-500">{roleLabels[data.role]}</p></div>
-        <div className="card text-center"><Medal color={results.length ? "#f4a62a" : "#a9b4c8"} /><p className="text-lg font-bold text-[#e58a12]">{student ? rank.toUpperCase() : roleLabels[data.role].toUpperCase()}</p></div>
-        <div className="card"><b>Performance</b>{results.length ? <><p className="my-2 text-4xl font-bold text-violet">{avg}%</p><progress className="w-full accent-violet" max={100} value={avg} aria-label="Average score" /><p className="text-xs">Average of {results.length} released assessment scores</p></> : <p className="mt-3 text-slate-500">No scores yet.</p>}</div>
-      </div>
-      {Object.keys(data.stats).length > 0 && <div className="mb-5 grid gap-3 sm:grid-cols-3">{Object.entries(data.stats).map(([key,value]) => <div className="card" key={key}><p className="text-xs text-slate-500">{label(key)}</p><strong className="text-2xl">{value ?? "—"}{key === "videoCompletion" || key === "completionRate" ? "%" : ""}</strong></div>)}</div>}
-      <TreasureQuestCard studentId={student ? data.userId : `practice-${data.userId}`} />
-      {!student && <>
-        <h2 className="mb-2 font-bold">Modules</h2>
-        <div className="mb-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
-          {lists.map((k, i) => <Tile key={k} i={i} title={label(k)} note={`${data.sections[k].length} records`} href={`#${k}`} />)}
-        </div>
-      </>}
-      <div className="grid gap-4">
-        {student && <section className="card"><h2 className="mb-3 font-bold">Results</h2>{results.length ? <Bars rows={results.slice(0, 6)} /> : <Empty text="No results yet." />}</section>}
-
-      </div>
-    </>
-  );
+import { Badge } from "./Badge";
+import { DataTable, Empty, label } from "./ui";
+import { groups, moduleKeys } from "./modules/catalog";
+const priorities: Record<Role,string[]> = {
+ STUDENT:["subjects","learning","examinations","assignments","attendance","video-learning","calendar","library"],
+ TEACHER:["curriculum","learning","assignments","assessment","attendance","analytics","calendar"],
+ PARENT:["guardian-links","dashboards","attendance","communication","calendar"],
+ SCHOOL_ADMIN:["users","faculty","curriculum","attendance","invitations","analytics","exports"],
+ COORDINATOR:["curriculum","faculty","assessment","learning","interventions","analytics","exports"],
+ SUPER_ADMIN:["platform","users","curriculum","analytics","support","auth"],
+ CONTENT_REVIEWER:["curriculum","learning","ai"], SUPPORT:["support","auth","data-requests"]
+};
+export function orderedModules(role:Role, roles:Role[]) {const keys=moduleKeys(roles).filter(k=>!["live","billing"].includes(k));return [...priorities[role].filter(k=>keys.includes(k)),...keys.filter(k=>!priorities[role].includes(k))];}
+const headings:Record<Role,string>={STUDENT:"Your learning journey",TEACHER:"Teaching workspace",PARENT:"Your child's learning journey",SCHOOL_ADMIN:"School administration",COORDINATOR:"Academic coordination",SUPER_ADMIN:"Platform administration",CONTENT_REVIEWER:"Content review",SUPPORT:"Support workspace"};
+const sections:Record<Role,string[]>={STUDENT:["subjects","assessments","assignments","attendance","lessons","results","live_classes"],TEACHER:["members"],PARENT:["learners","attendance","feedback","practicals"],SCHOOL_ADMIN:["classes","members"],COORDINATOR:["syllabi"],SUPER_ADMIN:["schools","members","classes"],CONTENT_REVIEWER:["syllabi"],SUPPORT:["tickets"]};
+export function Overview({data,lists}:{data:Dashboard;lists:string[]}) {
+ const keys=orderedModules(data.role,data.roles); const student=data.role==="STUDENT";
+ const visible=[...sections[data.role].filter(k=>lists.includes(k)),...lists.filter(k=>!sections[data.role].includes(k))];
+ return <div className="space-y-5"><section className="card"><h2 className="title text-2xl">{headings[data.role]}</h2><p className="mt-2">Welcome, {data.name}. {data.school??""}</p></section>
+ {Object.keys(data.stats).length>0&&<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{Object.entries(data.stats).filter(([,v])=>v===null||typeof v!=="object").map(([k,v])=><div className="card" key={k}><p className="text-sm text-slate-600">{label(k)}</p><strong className="text-2xl">{v??"—"}{["videoCompletion","completionRate"].includes(k)&&v!=null?"%":""}</strong></div>)}</div>}
+ <section><h2 className="font-bold mb-3">{student?"Continue learning":"Quick access"}</h2><div className="ws-hub-grid">{student&&<a className="ws-module" href="#courses"><Badge name="courses" className="ws-icon"/><h3>My courses</h3><p>Open chapters and track progression.</p></a>}{keys.slice(0,student?8:7).map(k=><a key={k} className="ws-module" href={`#module/${k}`}><Badge name={k} className="ws-icon"/><h3>{groups[k].title}</h3><p>{groups[k].description}</p></a>)}</div></section>
+ {student&&<TreasureQuestCard studentId={data.userId}/>}
+ {visible.map(k=><section key={k} className="card"><div className="flex justify-between items-center mb-3"><h2 className="font-bold">{label(k)}</h2><a className="ws-link" href={`#${k}`}>View all →</a></div>{data.sections[k].length?<DataTable rows={data.sections[k].slice(0,4)} search=""/>:<Empty text={`No ${label(k).toLowerCase()} available yet.`}/>}</section>)}
+ </div>;
 }

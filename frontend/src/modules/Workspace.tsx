@@ -1,6 +1,6 @@
 import { Badge } from "../Badge";
 import { useEffect, useState, type FormEvent } from "react";
-import { request, requestFile, type Dashboard, type Role } from "../api";
+import { ApiError, request, requestFile, type Dashboard, type Role } from "../api";
 import { available, groups, groupOf, moduleKeys, operationName, operations, pathFields, isFile, type Field, type Operation } from "./catalog";
 import { LearnerExperience } from "./LearnerExperience";
 
@@ -18,6 +18,7 @@ export function safeLink(v: unknown): string | undefined {
 }
 export function download(blob: Blob, name: string) { const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(url),5000); }
 export function ErrorText({text}:{text:string}) { return text ? <div role="alert" className="ws-error">{text}</div> : null; }
+const technical = (k:string) => /(^id$|^topicKey$|^tenantId$|^createdBy$|^updatedBy$|^deletedAt$|^__|^storage|^apiPath$)/i.test(k)||/Ids?$/.test(k);
 const sensitive=/^(correctAnswer|correctAnswerJson|correctOptionIndex|answersJson|reviewFlagsJson|password|passwordHash|accessToken|refreshToken|challengeToken|tokenHash|secretHash|storageKey|uploadUrl|downloadUrl|qrCodeDataUrl)$/i;
 function GradeRules({rules}:{rules:unknown[]}) {
  const [selected,setSelected]=useState(0); const list=rules.map(record); const current=list[Math.min(selected,list.length-1)]??{};
@@ -30,29 +31,35 @@ function Value({value,depth=0}:{value:unknown;depth?:number}) {
   if (typeof value==="string" || typeof value==="number") return <span className="break-words whitespace-pre-wrap">{String(value)}</span>;
   if (depth>=7) return <span>Nested details available from the server record.</span>;
   if (Array.isArray(value)) return value.length ? <div className="ws-nested-grid">{value.map((v,i)=><div key={i} className="ws-value"><Value value={v} depth={depth+1}/></div>)}</div>:<span className="text-slate-500">No entries</span>;
-  return <dl className="ws-details">{Object.entries(record(value)).filter(([k])=>!sensitive.test(k)).map(([k,v])=><div key={k} className={v!==null&&typeof v==="object"?"ws-complex":undefined}><dt>{words(k)}</dt><dd><Value value={v} depth={depth+1}/></dd></div>)}</dl>;
+  return <dl className="ws-details">{Object.entries(record(value)).filter(([k])=>!sensitive.test(k)&&!technical(k)).map(([k,v])=><div key={k} className={v!==null&&typeof v==="object"?"ws-complex":undefined}><dt>{words(k)}</dt><dd><Value value={v} depth={depth+1}/></dd></div>)}</dl>;
 }
 export function Records({value,onPick}:{value:unknown;onPick?:(row:Dict)=>void}) {
   const list=Array.isArray(value)?value:rows(value);
   const [filter,setFilter]=useState("");
   if (value===undefined) return null;
-  if (!list.length) {const obj=record(value);if(Array.isArray(obj.rules)&&obj.rules.some((r:unknown)=>Array.isArray(record(r).subjects)))return <GradeRules rules={obj.rules}/>;const nested=Object.entries(obj).filter(([k,v])=>!sensitive.test(k)&&Array.isArray(v));if(nested.length)return <div className="space-y-3">{Object.entries(obj).filter(([k,v])=>!sensitive.test(k)&&!Array.isArray(v)).length>0&&<div className="card"><Value value={Object.fromEntries(Object.entries(obj).filter(([,v])=>!Array.isArray(v)))}/></div>}{nested.map(([k,v])=><section key={k}><h3 className="font-semibold mb-2">{words(k)}</h3>{(v as unknown[]).length?<div className="ws-record-grid">{(v as unknown[]).map((item,i)=><article className="ws-record" key={i}><Value value={item}/></article>)}</div>:<p className="card">No entries</p>}</section>)}</div>;return <div className="card"><Value value={value}/></div>;}
+  if (!list.length) {const obj=record(value);if(Array.isArray(obj.rules)&&obj.rules.some((r:unknown)=>Array.isArray(record(r).subjects)))return <GradeRules rules={obj.rules}/>;const nested=Object.entries(obj).filter(([k,v])=>!sensitive.test(k)&&!technical(k)&&Array.isArray(v));if(nested.length)return <div className="space-y-3">{Object.entries(obj).filter(([k,v])=>!sensitive.test(k)&&!technical(k)&&!Array.isArray(v)).length>0&&<div className="card"><Value value={Object.fromEntries(Object.entries(obj).filter(([,v])=>!Array.isArray(v)))}/></div>}{nested.map(([k,v])=><section key={k}><h3 className="font-semibold mb-2">{words(k)}</h3>{(v as unknown[]).length?<div className="ws-record-grid">{(v as unknown[]).map((item,i)=><article className="ws-record" key={i}><Value value={item}/></article>)}</div>:<p className="card">No entries</p>}</section>)}</div>;return <div className="card"><Value value={value}/></div>;}
   const filtered=list.filter(x=>Object.values(record(x)).some(v=>typeof v==="string"&&v.toLowerCase().includes(filter.toLowerCase())));
   return <div className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><b>{filtered.length} records</b><input className="field max-w-xs" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Filter records" aria-label="Filter records"/></div>
-    <div className="ws-record-grid">{filtered.map((r,i)=>{const d=record(r);const title=d.title??d.fullName??d.name??d.subjectName??d.questionText??d.body??d.id??`Record ${i+1}`;return <article key={d.id??i} className="ws-record">
+    <div className="ws-record-grid">{filtered.map((r,i)=>{const d=record(r);const title=d.title??d.fullName??d.name??d.subjectName??d.questionText??d.body??`Record ${i+1}`;return <article key={d.id??i} className="ws-record">
       <div className="flex items-start justify-between gap-2"><h3 className="font-semibold break-words">{String(title)}</h3>{d.status&&<span className="ws-chip">{words(String(d.status))}</span>}</div>
       {d.description&&<p className="text-slate-600 line-clamp-3">{String(d.description)}</p>}
-      {d.id&&<button type="button" className="ws-link" onClick={()=>void navigator.clipboard?.writeText(String(d.id))}>Copy record ID</button>}
+
       {onPick&&d.id&&<button type="button" className="ws-secondary" onClick={()=>onPick(d)}>Use record</button>}
       <details><summary className="cursor-pointer text-sm text-slate-600">Record details</summary><Value value={d}/></details>
     </article>})}</div>
   </div>;
 }
+const lookupPaths:Record<string,string>={boardId:"/curriculum/boards",classId:"/curriculum/classes",subjectId:"/curriculum/subjects",sectionId:"/curriculum/sections",academicYearId:"/curriculum/academic-years",syllabusVersionId:"/curriculum/syllabi?pageSize=100",versionId:"/curriculum/syllabi?pageSize=100"};
+function RecordPicker({name,value,set,required}:{name:string;value:string;set:(v:string)=>void;required:boolean}) {
+ const [items,setItems]=useState<Dict[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(false),[manual,setManual]=useState(false);
+ useEffect(()=>{let active=true;request(lookupPaths[name]).then(v=>{if(active)setItems(rows(v))}).catch(()=>{if(active)setError(true)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[name]);
+ return <>{manual?<input className="field" value={value} onChange={e=>set(e.target.value)} required={required}/>:<select className="field" value={value} onChange={e=>set(e.target.value)} required={required} disabled={loading}><option value="">{loading?"Loading options…":error?"Options unavailable":items.length?"Choose…":"No records available"}</option>{value&&!items.some(r=>r.id===value)&&<option value={value}>Previously selected record</option>}{items.filter(r=>r.id).map(r=><option key={r.id} value={r.id}>{String(r.name??r.title??r.label??r.code??r.level??r.id)}</option>)}</select>}{(error||manual)&&<button type="button" className="ws-link text-xs" onClick={()=>setManual(v=>!v)}>{manual?"Choose from list":"Advanced entry"}</button>}</>;
+}
 function FieldInput({name,f,value,set}:{name:string;f:Field;value:string;set:(v:string)=>void}) {
   const required=!f.optional && f.default===undefined;
-  const label=words(name);
+  const label=words(name.replace(/Id$/,"")) || "Record";
   return <label className="ws-field">{label}{required&&<span className="text-red-600"> *</span>}
-    {f.type==="enum"||f.type==="boolean" ? <select className="field" value={value} onChange={e=>set(e.target.value)} required={required}><option value="">{f.default!==undefined?`Default: ${String(f.default)}`:"Choose…"}</option>{(f.type==="boolean"?["true","false"]:f.options??[]).map(v=><option key={v} value={v}>{words(v)}</option>)}</select>
+    {lookupPaths[name] ? <RecordPicker name={name} value={value} set={set} required={required}/> : f.type==="enum"||f.type==="boolean" ? <select className="field" value={value} onChange={e=>set(e.target.value)} required={required}><option value="">{f.default!==undefined?`Default: ${String(f.default)}`:"Choose…"}</option>{(f.type==="boolean"?["true","false"]:f.options??[]).map(v=><option key={v} value={v}>{words(v)}</option>)}</select>
     : ["object","array","unknown"].includes(f.type)?<><textarea className="field ws-json" rows={4} placeholder={f.type==="array"?"[]":f.type==="object"?"{}":"JSON value"} value={value} onChange={e=>set(e.target.value)} required={required}/>{f.type==="array"&&f.item?.type==="object"&&<small>Each item: {Object.keys(f.item.fields??{}).join(", ")}</small>}{f.type==="object"&&<small>Fields: {Object.keys(f.fields??{}).join(", ")}</small>}</>
     : <input className="field" value={value} onChange={e=>set(e.target.value)} required={required} type={/password|recoveryCode|otp|secret/i.test(name)?"password":f.type==="number"?"number":f.type==="email"?"email":f.type==="date"?"date":f.type==="datetime"?"datetime-local":f.type==="url"?"url":"text"} min={f.type==="number"?f.min:undefined} max={f.type==="number"?f.max:undefined} step={f.type==="number"?(f.integer?"1":"any"):undefined} minLength={f.type==="string"?f.min:undefined} maxLength={f.type==="string"?f.max:undefined} placeholder={f.type==="uuid"?"Record ID":f.default!==undefined?String(f.default):undefined} autoComplete="off"/>}
   </label>;
@@ -97,41 +104,41 @@ export function OperationForm({op,initial={},onResult,onRecord,publicMode=false,
       if(op.path.includes("/examinations/sessions")||op.path.endsWith("/examinations/exams/:id/start")) {const p=record(payload); if(p.session) {const s=record(p.session); payload={session:{id:s.id,status:s.status,deadlineAt:s.deadlineAt},exam:p.exam,questions:p.questions};}}
       setResult(payload);onResult?.(payload);setStatus(op.method==="GET"?"Loaded":"Completed");
       setBody(v=>Object.fromEntries(Object.entries(v).filter(([k])=>!/password|code|secret|token/i.test(k))));setFile(undefined);
-    } catch(e){setError((e as Error).message);} finally{setBusy(false);setPassword("");}
+    } catch(e){setError(e instanceof ApiError && e.status===403 ? "You do not have permission to perform this activity." : (e as Error).message);} finally{setBusy(false);setPassword("");}
   }
   // Automatic loads are read-only, unparameterized, and never trigger writes.
-  useEffect(()=>{if(auto&&op.method==="GET"&&!pathKeys.length&&!Object.values(qFields).some(f=>!f.optional&&f.default===undefined)&&!isFile(op))void run();},[op.path,op.method]);
+  useEffect(()=>{if(auto&&op.method==="GET"&&pathKeys.every(k=>Boolean(initial[k]))&&!Object.values(qFields).some(f=>!f.optional&&f.default===undefined)&&!isFile(op))void run();},[op.path,op.method]);
   const response=record(result), signedDownload=typeof response.downloadUrl==="string"&&/^\/api\/v1\/(learning|exports)\/downloads\/[^/?#]+$/.test(response.downloadUrl)?response.downloadUrl:undefined;
   return <div className="space-y-4"><form onSubmit={run} className="card space-y-4">
-    <div><div className="flex flex-wrap items-center gap-2"><span className="ws-chip">{op.method}</span><h3 className="font-display text-lg font-semibold">{operationName(op)}</h3></div><p className="text-xs text-slate-500 mt-2 break-all">{op.path}</p></div>
-    <div className="ws-form-grid">{pathKeys.map(k=><FieldInput key={k} name={k} f={{type:"string"}} value={path[k]??""} set={v=>setPath(p=>({...p,[k]:v}))}/>)}{Object.entries(qFields).map(([k,f])=><FieldInput key={"q"+k} name={k} f={f} value={query[k]??""} set={v=>setQuery(p=>({...p,[k]:v}))}/>)}{Object.entries(fields).map(([k,f])=><FieldInput key={"b"+k} name={k} f={f} value={body[k]??""} set={v=>setBody(p=>({...p,[k]:v}))}/>)}{op.body&&op.body.type!=="object"&&<FieldInput name="payload" f={{type:"unknown"}} value={body.payload??""} set={v=>setBody({payload:v})}/>}</div>
+    <div><div className="flex flex-wrap items-center gap-2"><h3 className="font-display text-lg font-semibold">{operationName(op)}</h3></div></div>
+    <div className="ws-form-grid">{pathKeys.filter(k=>!(k==="studentUserId"&&initial[k])).map(k=><FieldInput key={k} name={k} f={{type:"string"}} value={path[k]??""} set={v=>setPath(p=>({...p,[k]:v}))}/>)}{Object.entries(qFields).map(([k,f])=><FieldInput key={"q"+k} name={k} f={f} value={query[k]??""} set={v=>setQuery(p=>({...p,[k]:v}))}/>)}{Object.entries(fields).map(([k,f])=><FieldInput key={"b"+k} name={k} f={f} value={body[k]??""} set={v=>setBody(p=>({...p,[k]:v}))}/>)}{op.body&&op.body.type!=="object"&&<FieldInput name="payload" f={{type:"unknown"}} value={body.payload??""} set={v=>setBody({payload:v})}/>}</div>
     {(signedUpload||op.raw)&&<label className="ws-field">File<input className="field py-2" type="file" required onChange={e=>setFile(e.target.files?.[0])}/></label>}
     {requiresReauth&&<label className="ws-field">Current password (recent reauthentication)<input className="field" type="password" required value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"/></label>}
-    <ErrorText text={error}/><div className="flex items-center gap-3"><button className="btn" disabled={busy}>{busy?"Working…":op.method==="GET"?(isFile(op)?"Download":"Load records"):"Confirm action"}</button><span role="status" className="text-teal-800">{status}</span></div>
+    <ErrorText text={error}/><div className="flex items-center gap-3"><button className="btn" disabled={busy}>{busy?"Working…":op.method==="GET"?(isFile(op)?"Download":"Refresh"):"Continue"}</button><span role="status" className="text-teal-800">{status}</span></div>
   </form>
-  {signedDownload&&<button className="btn" onClick={async()=>{try{download(await requestFile(signedDownload.replace("/api/v1","")),"learnsphere-download");}catch(e){setError((e as Error).message);}}}>Download authorized file</button>}
+  {signedDownload&&<button className="btn" onClick={async()=>{try{download(await requestFile(signedDownload.replace("/api/v1","")),"learnsphere-download");}catch(e){setError(e instanceof ApiError && e.status===403 ? "You do not have permission to perform this activity." : (e as Error).message);}}}>Download authorized file</button>}
   {response.external===true&&safeLink(response.url)&&<a className="ws-secondary" href={safeLink(response.url)} target="_blank" rel="noreferrer">Open resource</a>}
   {result!==undefined&&<Records value={result} onPick={r=>{onRecord?.(r);if(pathKeys.length===1)setPath(p=>({...p,[pathKeys[0]]:String(r.id)}));}}/>}
   </div>;
 }
-export function WorkspaceHub({roles}:{roles:Role[]}) {
+export function WorkspaceHub({roles,role}:{roles:Role[];role:Role}) {
   const keys=moduleKeys(roles);
-  return <div className="space-y-5"><a href="#treasure_quest" className="ws-module quest-entry"><Badge name="treasure_quest" className="ws-icon"/><div><h3>Treasure Quest</h3><p>Explore five challenges per unit in practice mode.</p></div><span className="ws-link">Open →</span></a>{[...new Set(keys.map(k=>groups[k].section))].map(section=><section key={section}><h2 className="font-display text-xl font-semibold mb-3">{section}</h2><div className="ws-hub-grid">{keys.filter(k=>groups[k].section===section).map(k=><a key={k} href={"#module/"+k} className="ws-module"><Badge name={k} className="ws-icon"/><h3>{groups[k].title}</h3><p>{groups[k].description}</p><span className="ws-link">Open →</span></a>)}</div></section>)}</div>;
+  return <div className="space-y-5">{role==="STUDENT"&&<a href="#treasure_quest" className="ws-module quest-entry"><Badge name="treasure_quest" className="ws-icon"/><div><h3>Treasure Quest</h3><p>Explore five challenges per unit in practice mode.</p></div><span className="ws-link">Open →</span></a>}{[...new Set(keys.map(k=>groups[k].section))].map(section=><section key={section}><h2 className="font-display text-xl font-semibold mb-3">{section}</h2><div className="ws-hub-grid">{keys.filter(k=>groups[k].section===section).map(k=><a key={k} href={"#module/"+k} className="ws-module"><Badge name={k} className="ws-icon"/><h3>{groups[k].title}</h3><p>{groups[k].description}</p><span className="ws-link">Open →</span></a>)}</div></section>)}</div>;
 }
 const defaults:Record<string,string>={subjects:"/student/assigned",learning:"/lessons", "video-learning":"/lectures",library:"/materials","course-completion":"/my-courses",assessment:"/student/summary",examinations:"/exams",assignments:"",calendar:"/events",communication:"/channels",notifications:"",curriculum:"/syllabi",faculty:"",invitations:"",users:"/me",platform:"/schools","data-requests":"",support:"/tickets",auth:"/sessions","guardian-links":"/learners",dashboards:"/teacher",portfolios:"/students/:studentUserId",attendance:"/students/:studentUserId"};
 export function ModulePage({module,data}:{module:string;data:Dashboard}) {
   const ops=available(data.roles).filter(o=>groupOf(o)===module);
   const first=ops.find(o=>o.method==="GET"&&o.path===`/api/v1/${module}${defaults[module]??""}`)??ops.find(o=>o.method==="GET"&&!pathFields(o).length)??ops[0];
-  const [selected,setSelected]=useState(first?ops.indexOf(first):0),[filter,setFilter]=useState(""),[mode,setMode]=useState("overview"),[initial,setInitial]=useState<Record<string,string>>({}),[lastRecord,setLastRecord]=useState<Dict>({});
+  const [selected,setSelected]=useState(first?ops.indexOf(first):0),[mode,setMode]=useState("overview"),[initial,setInitial]=useState<Record<string,string>>({}),[lastRecord,setLastRecord]=useState<Dict>({});
   if (["live","billing"].includes(module)) return <section className="card"><h2 className="font-display text-xl">Provider configuration required</h2><p className="mt-3">{groups[module].description} These routes are not mounted by the backend's normal server startup. {module==="live"&&<a className="ws-link" href="#module/calendar">View scheduled classes</a>}</p></section>;
   const op=ops[selected];
   const primary=data.role==="STUDENT"||module==="calendar"||module==="communication"||(module==="guardian-links"&&data.roles.includes("PARENT"));
   const hasDedicated=primary&&["subjects","learning","video-learning","library","course-completion","examinations","calendar","communication","ai","assignments","guardian-links"].includes(module);
   function select(i:number){const chosen=ops[i];setSelected(i);setMode("actions");const p:Record<string,string>={};for(const f of pathFields(chosen)){if(f==="studentUserId"&&data.role==="STUDENT")p[f]=data.userId;else if(lastRecord[f]!=null)p[f]=String(lastRecord[f]);else if(pathFields(chosen).length===1&&lastRecord.id)p[f]=String(lastRecord.id);}setInitial(p);}
   function result(v:unknown){const list=rows(v); if(list.length===1)setLastRecord(list[0]);else {const d=record(v);if(d.id)setLastRecord(d);else {for(const val of Object.values(d))if(record(val).id){setLastRecord(record(val));break;}}}}
-  return <div className="space-y-4"><a href="#workspace" className="ws-link">← All modules</a><div className="ws-module-head"><Badge name={module} className="ws-icon"/><div><h2 className="font-display text-xl font-semibold">{groups[module].title}</h2><p>{groups[module].description}</p></div></div>
-    {hasDedicated&&<div className="flex gap-2 flex-wrap"><button className={mode==="overview"?"btn":"ws-secondary"} onClick={()=>setMode("overview")}>Workspace</button><button className={mode==="actions"?"btn":"ws-secondary"} onClick={()=>setMode("actions")}>More actions</button></div>}
-    {hasDedicated&&mode==="overview"?<LearnerExperience module={module} data={data}/>:op?<div className="ws-operation-layout"><section className="card ws-operation-list"><h3 className="font-semibold">Actions</h3>{lastRecord.id&&<div className="ws-chip">Selected: {String(lastRecord.title??lastRecord.name??lastRecord.id).slice(0,70)}</div>}<input className="field" placeholder="Find an action" aria-label="Find an action" value={filter} onChange={e=>setFilter(e.target.value)}/><div className="ws-op-scroll">{ops.map((o,i)=>operationName(o).toLowerCase().includes(filter.toLowerCase())||o.path.includes(filter)?<button key={o.method+o.path} className={i===selected?"ws-op active":"ws-op"} onClick={()=>select(i)}><small>{o.method}</small>{operationName(o)}</button>:null)}</div></section><div className="min-w-0"><OperationForm key={op.method+op.path} op={op} initial={{...(data.role==="STUDENT"&&pathFields(op).includes("studentUserId")?{studentUserId:data.userId}:{}),...initial}} onResult={result} onRecord={setLastRecord} auto/></div></div>:<p className="card">No available actions for your role.</p>}
+  return <div className="space-y-4"><a href="#workspace" className="ws-link">← All modules</a><p className="text-slate-600">{groups[module].description}</p>
+    {hasDedicated&&<div className="flex gap-2 flex-wrap"><button className={mode==="overview"?"btn":"ws-secondary"} onClick={()=>setMode("overview")}>Overview</button><button className={mode==="actions"?"btn":"ws-secondary"} onClick={()=>setMode("actions")}>Manage</button></div>}
+    {hasDedicated&&mode==="overview"?<LearnerExperience module={module} data={data}/>:op?<div className="ws-operation-layout">{ops.length>1&&<div className="ws-action-tabs" aria-label="Available activities">{ops.map((o,i)=><button type="button" key={o.method+o.path} className={selected===i?"btn":"ws-secondary"} onClick={()=>select(i)}>{operationName(o)}</button>)}</div>}<div className="min-w-0"><OperationForm key={op.method+op.path} op={op} initial={{...(data.role==="STUDENT"&&pathFields(op).includes("studentUserId")?{studentUserId:data.userId}:{}),...initial}} onResult={result} onRecord={setLastRecord} auto/></div></div>:<p className="card">No available actions for your role.</p>}
   </div>;
 }
 export function PublicAccount({back}:{back:()=>void}) {

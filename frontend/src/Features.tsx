@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, type Chapter, type Locked, type Role, type TestSession } from "./api";
+import { ChapterLearning } from "./modules/LearnerExperience";
 import { Empty, Loading, Notice, label } from "./ui";
 
 export function Courses({ search, onChange }: { search: string; onChange: () => void }) {
   const [chapters, setChapters] = useState<Chapter[] | null>(null);
+  const [selected,setSelected]=useState<Chapter|null>(null);
   const [test, setTest] = useState<TestSession | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -61,6 +63,7 @@ export function Courses({ search, onChange }: { search: string; onChange: () => 
       }}>Back to chapters</button>
     </form>
   );
+  if(selected) return <ChapterLearning id={selected.syllabusVersionId} chapterId={selected.id} onBack={()=>{setSelected(null);void load()}}/>;
   const shown = chapters.filter(c => `${c.title} ${c.subject}`.toLowerCase().includes(search.toLowerCase()));
   return <>
     <Notice text={message} />
@@ -69,14 +72,14 @@ export function Courses({ search, onChange }: { search: string; onChange: () => 
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {shown.map(c => <article key={c.id} className={`card border-t-8 transition hover:-translate-y-1 ${c.status === "LOCKED" ? "border-violet/30" : "border-cyan"}`}>
         <p className="text-sm text-slate-500">{c.subject}</p><h2 className="font-display text-xl">{c.title}</h2>
-        <p className="my-2">{label(c.status)}</p>
+        <p className="my-2">{label(c.status)}</p><button className="btn" disabled={c.status!=="UNLOCKED"} onClick={()=>setSelected(c)}>{c.status==="UNLOCKED"?"Open chapter":"Chapter locked"}</button>
         {c.score != null && <p>Best released score: {c.score}%</p>}
         {c.tests.map(t => {
           const available = c.status === "UNLOCKED" && !t.isUpcoming && t.attemptsUsed < t.maxAttempts && (!t.availableUntil || Date.parse(t.availableUntil) > Date.now()) && t.status !== "IN_PROGRESS" && t.status !== "CANCELLED";
           return <div key={t.assessmentId} className="mt-3 border-t border-slate-200 pt-3">
             <p className="font-semibold">{t.title}</p><p className="text-xs">{label(t.status)} · {t.attemptsUsed}/{t.maxAttempts} attempts used</p>
             {available && <button className="btn mt-2" disabled={busy} onClick={() => void start(t.assessmentId)}>Take test</button>}
-            {t.status === "IN_PROGRESS" && <button className="btn mt-2" disabled={busy} onClick={() => void start(t.assessmentId, true)}>Resume attempt</button>}
+            {c.status === "UNLOCKED" && t.status === "IN_PROGRESS" && <button className="btn mt-2" disabled={busy} onClick={() => void start(t.assessmentId, true)}>Resume attempt</button>}
           </div>;
         })}
       </article>)}
