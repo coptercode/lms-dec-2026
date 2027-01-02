@@ -62,7 +62,7 @@ type AssessmentSummary = {
   latestPublishedScore: { percentage: string } | null;
 };
 type AssessmentListItem = { id: string; title: string; chapterId: string; syllabusVersionId: string; status: string };
-export type Chapter = { id: string; title: string; subject: string; status: string; threshold?: string; score?: string | null; tests: AssessmentSummary[] };
+export type Chapter = { syllabusVersionId: string; id: string; title: string; subject: string; status: string; threshold?: string; score?: string | null; tests: AssessmentSummary[] };
 export type Question = { id: string; prompt: string; questionType: string; options: string[] | null; marks: string };
 export type TestSession = { assessmentId: string; attemptId: string; title: string; questions: Question[]; threshold: string; idempotencyKey: string };
 export type Locked = { studentUserId: string; sourceChapterId: string; targetChapterId: string; student: string; chapter: string; score: string | null };
@@ -130,6 +130,9 @@ export const api = {
         d.sections.results = d.results;
         d.sections.assessments = assessments.map(a => ({ title: a.title, status: a.status, attemptsUsed: a.attemptsUsed, maxAttempts: a.maxAttempts }));
       });
+      await optional(async () => { d.sections.subjects = (await syllabi()).map(s => ({title:s.title,subject:s.subject?.name??s.title})); });
+      await optional(async () => { const r=await request<Items<{title:string;dueAt:string;status:string}>>("/assignments"); d.sections.assignments=r.items.map(a=>({title:a.title,dueAt:a.dueAt,status:a.status})); });
+      await optional(async () => { const r=await request<Items<{status:string;session:{sessionDate:string}}>>("/attendance/students/"+encodeURIComponent(user.id)); d.sections.attendance=r.items.map(a=>({date:a.session.sessionDate,status:a.status})); });
     } else if (role === "TEACHER") {
       await optional(async () => { d.stats = await request<Row>("/dashboards/teacher"); });
       await optional(async () => {
@@ -174,11 +177,8 @@ export const api = {
     const chapters: Chapter[] = [];
     for (const s of versions) {
       const p = await progression(s.id);
-      chapters.push(...p.chapters.map(c => ({ id: c.chapterId, title: c.title, subject: s.subject?.name ?? s.title, status: c.state, threshold: p.thresholdPercent, score: c.scorePercent, tests: assessments.filter(a => a.chapterId === c.chapterId) })));
+      chapters.push(...p.chapters.map(c => ({ syllabusVersionId: s.id, id: c.chapterId, title: c.title, subject: s.subject?.name ?? s.title, status: c.state, threshold: p.thresholdPercent, score: c.scorePercent, tests: assessments.filter(a => a.chapterId === c.chapterId) })));
     }
-    // Managed subjects are a separate data model: display published content but never invent progression or tests.
-    const assigned = await request<Items<{name: string; chapters: {id: string; title: string}[]}>>("/subjects/student/assigned");
-    for (const s of assigned.items) for (const c of s.chapters) if (!chapters.some(x => x.id === c.id)) chapters.push({ id: c.id, title: c.title, subject: s.name, status: "PUBLISHED", tests: [] });
     return chapters;
   },
   async test(assessmentId: string): Promise<TestSession> {
@@ -194,7 +194,8 @@ export const api = {
   submitTest: (session: TestSession, responses: {assessmentItemId: string; answer: unknown}[]) =>
     request<{attempt: {status: string}; score: unknown}>(`/assessment/attempts/${session.attemptId}/submit`, "POST", { idempotencyKey: session.idempotencyKey, responses }),
   syllabi,
-  syllabusDetail: (id: string) => request<SyllabusDetail>(`/curriculum/syllabi/${id}`),
+  syllabusDetail: async (id: string) => (await request<{syllabus: SyllabusDetail}>(`/curriculum/syllabi/${id}`)).syllabus,
+  progression,
   assessments: () => allPages<AssessmentListItem>("/assessment/assessments", {}, "offset"),
   async reviewStudents(role: Role): Promise<ReviewStudent[]> {
     if (role === "TEACHER") {

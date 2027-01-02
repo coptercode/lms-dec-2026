@@ -62,3 +62,5 @@ body { background: #f6f7f9; font-size: 14px; }
 .app-layout { background-color: #e3f4f3; background-image: radial-gradient(circle at 1px 1px, #c4e4e1 0.8px, transparent 1px), linear-gradient(120deg,#e7f5f7,#def4ed); background-size: 20px 20px, 100% 100%; }
 .ws-operation-layout { grid-template-columns: minmax(0,1fr); }
 .ws-operation-picker { max-width: 420px; min-width: 0; }
+
+.ws-action-tabs{display:flex;flex-wrap:wrap;gap:8px;max-height:240px;overflow:auto;padding:4px 0}.ws-action-tabs button{max-width:100%;white-space:normal;text-align:left}.ws-action-tabs:empty{display:none}

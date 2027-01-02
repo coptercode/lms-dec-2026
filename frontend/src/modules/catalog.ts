@@ -5,33 +5,33 @@ export type Field = { type: string; optional?: boolean; nullable?: boolean; defa
 export type Operation = { method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; path: string; allowed: string; summary?: string; source?: string; line?: number; raw?: boolean; stepUp?: boolean; body?: Field; query?: Field };
 export const operations = rawCatalog as Operation[];
 export const groups: Record<string, { title: string; icon: string; description: string; section: string }> = {
-  subjects: { title: "Subjects & chapters", icon: "📚", description: "Assigned subjects, grade rules and chapter content.", section: "Learning" },
-  learning: { title: "Lessons & resources", icon: "📖", description: "Topic packages, lesson progress, notes and reviewed resources.", section: "Learning" },
+  subjects: { title: "My subjects", icon: "📚", description: "Assigned subjects, grade rules and chapter content.", section: "Learning" },
+  learning: { title: "Learning resources", icon: "📖", description: "Topic packages, lesson progress, notes and reviewed resources.", section: "Learning" },
   "video-learning": { title: "Video classroom", icon: "▶️", description: "Lectures, playback progress, embedded questions and doubts.", section: "Learning" },
   library: { title: "Digital library", icon: "📕", description: "Books, study materials, reading progress, bookmarks and notes.", section: "Learning" },
   "course-completion": { title: "Course tasks", icon: "🎯", description: "Task submissions, course completion, notes and certificates.", section: "Learning" },
-  assessment: { title: "Assessments & progression", icon: "🧩", description: "Chapter tests, rubrics, grading, release and progression.", section: "Assessment" },
+  assessment: { title: "Assessments", icon: "🧩", description: "Chapter tests, rubrics, grading, release and progression.", section: "Assessment" },
   examinations: { title: "Examinations", icon: "📝", description: "Timed exams, question bank, monitoring, scores and feedback.", section: "Assessment" },
   assignments: { title: "Assignments & projects", icon: "📋", description: "Assignments, group work, submissions and graded feedback.", section: "Assessment" },
   practicals: { title: "Practicals", icon: "🔬", description: "Practical records and grading.", section: "Assessment" },
-  portfolios: { title: "Learning portfolio", icon: "🎨", description: "Student work, visibility controls, evidence and feedback.", section: "Learning" },
+  portfolios: { title: "Portfolio", icon: "🎨", description: "Student work, visibility controls, evidence and feedback.", section: "Learning" },
   ai: { title: "AI learning tools", icon: "💡", description: "Curriculum tutor, study planning, AI content review and escalation.", section: "Learning" },
   calendar: { title: "Calendar & live classes", icon: "📅", description: "Upcoming classes, exams, deadlines and meeting links.", section: "Community" },
   attendance: { title: "Attendance records", icon: "✅", description: "Attendance sessions, records and locks.", section: "Community" },
   timetable: { title: "Timetable & substitutions", icon: "🕐", description: "Rooms, timetable slots and substitute teachers.", section: "School management" },
   notifications: { title: "Notifications", icon: "🔔", description: "Your alerts and delivery preferences.", section: "Community" },
-  communication: { title: "Messages & meetings", icon: "💬", description: "Moderated channels, notices, parent meetings and concerns.", section: "Community" },
-  "guardian-links": { title: "Guardian relationships", icon: "🤝", description: "Linked learners, approval and consent.", section: "Community" },
-  dashboards: { title: "Learning dashboards", icon: "📊", description: "Teacher and linked-child performance summaries.", section: "Insights" },
-  analytics: { title: "Analytics", icon: "📈", description: "School and allocation-scoped performance insights.", section: "Insights" },
-  interventions: { title: "Student interventions", icon: "🌱", description: "Learning support plans and progress.", section: "Insights" },
+  communication: { title: "Messages", icon: "💬", description: "Moderated channels, notices, parent meetings and concerns.", section: "Community" },
+  "guardian-links": { title: "My children", icon: "🤝", description: "Linked learners, approval and consent.", section: "Community" },
+  dashboards: { title: "Academic progress", icon: "📊", description: "Teacher and linked-child performance summaries.", section: "Insights" },
+  analytics: { title: "Student performance", icon: "📈", description: "School and allocation-scoped performance insights.", section: "Insights" },
+  interventions: { title: "Learning support", icon: "🌱", description: "Learning support plans and progress.", section: "Insights" },
   exports: { title: "Reports & exports", icon: "📥", description: "Request scoped exports and download reports.", section: "Insights" },
-  curriculum: { title: "Curriculum & enrolment", icon: "🏫", description: "Boards, syllabi, subjects, sections, enrolment and allocation.", section: "School management" },
+  curriculum: { title: "Curriculum", icon: "🏫", description: "Boards, syllabi, subjects, sections, enrolment and allocation.", section: "School management" },
   faculty: { title: "Faculty management", icon: "👩‍🏫", description: "Departments, faculty, workload, allocations and transfers.", section: "School management" },
   invitations: { title: "Invitations", icon: "✉️", description: "Invite faculty, students and parents; manage invitation lifecycle.", section: "School management" },
-  users: { title: "Users & roles", icon: "👥", description: "Profiles, membership, invitations and role administration.", section: "School management" },
+  users: { title: "User management", icon: "👥", description: "Profiles, membership, invitations and role administration.", section: "School management" },
   platform: { title: "Platform administration", icon: "⚙️", description: "Schools, feature flags, audit events, health and imports.", section: "Administration" },
-  "data-requests": { title: "Privacy & data requests", icon: "🔐", description: "Request access, export or deletion; authorised review.", section: "Account & support" },
+  "data-requests": { title: "Privacy settings", icon: "🔐", description: "Request access, export or deletion; authorised review.", section: "Account & support" },
   support: { title: "Support centre", icon: "🎧", description: "Tickets and consent-controlled support access.", section: "Account & support" },
   auth: { title: "Account security", icon: "🛡️", description: "Sessions, re-authentication and multi-factor authentication.", section: "Account & support" },
   live: { title: "Live session controls", icon: "🎥", description: "Requires a configured live provider; see Calendar for scheduled links.", section: "Provider-dependent" },
@@ -102,6 +102,6 @@ export function allowedRoles(op: Operation): Role[] {
 }
 export const available = (roles: Role[]) => operations.filter(o => disposition(o)==="workspace" && allowedRoles(o).some(r=>roles.includes(r)));
 export const moduleKeys = (roles: Role[]) => Object.keys(groups).filter(k=>available(roles).some(o=>groupOf(o)===k) || (k==="live" && roles.some(r=>schoolStaff.includes(r)||r==="STUDENT")) || (k==="billing" && roles.some(r=>r==="SCHOOL_ADMIN"||r==="SUPER_ADMIN")));
-export const operationName = (op: Operation) => op.summary || `${({GET:"View",POST:"Create / run",PUT:"Save",PATCH:"Update",DELETE:"Delete"})[op.method]} ${op.path.split("/").slice(4).map(s=>s.startsWith(":")?"":s.replace(/-/g," ")).filter(Boolean).join(" · ") || groups[groupOf(op)]?.title || "record"}`;
+export const operationName = (op: Operation) => (op.path==="/api/v1/curriculum/syllabi"&&op.method==="GET"?"Published syllabus":op.summary) || `${({GET:"View",POST:"Create / run",PUT:"Save",PATCH:"Update",DELETE:"Delete"})[op.method]} ${op.path.split("/").slice(4).map(s=>s.startsWith(":")?"":s.replace(/-/g," ")).filter(Boolean).join(" · ") || groups[groupOf(op)]?.title || "record"}`;
 export const pathFields = (op: Operation) => [...op.path.matchAll(/:(\w+)/g)].map(m=>m[1]);
 export const isFile = (op: Operation) => op.method==="GET" && /\/stream\/|\/file$|\/notes-pdf$|\/certificate$|\/pdf$|\/receipt$/.test(op.path);

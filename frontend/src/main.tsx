@@ -4,14 +4,14 @@ import { createRoot } from "react-dom/client";
 import "./style.css";
 import { Logo } from "./Art";
 import { ClassGroup, roleLabels } from "./People";
-import { Overview } from "./Overview";
-import { SideList } from "./Kuest";
+import { Overview, orderedModules } from "./Overview";
+
 import { api, ApiError, AUTH_EXPIRED, hasSession, type Dashboard } from "./api";
 import { DataTable, Loading, Notice, label } from "./ui";
 import { Courses, Reviews } from "./Features";
 import { TreasureQuest } from "./TreasureQuest";
 import { WorkspaceHub, ModulePage, PublicAccount } from "./modules/Workspace";
-import { groups, moduleKeys } from "./modules/catalog";
+import { groups } from "./modules/catalog";
 
 const tips: Record<string, string> = { courses: "One chapter at a time. You've got this!", treasure_quest: "Explore the islands and collect your keys.", reviews: "Help a student take the next step.", results: "See how the learning is going.", attendance: "Showing up counts.", rewards: "Treasures earned so far." };
 
@@ -30,7 +30,7 @@ function App() {
     try { if (!hasSession()) { setData(null); return; } const dashboard = await api.dashboard(); if (hasSession()) { setData(dashboard); setError(""); } }
     catch (e) {
       if (e instanceof ApiError && e.status === 401) { setData(null); setError("Session expired. Please sign in again."); }
-      else setError((e as Error).message + ". Check that the backend is running.");
+      else setError((e as Error).message);
     } finally { setLoading(false); }
   }
   useEffect(() => {
@@ -81,12 +81,12 @@ function App() {
 
   const lists = Object.keys(data.sections);
   const extra = data.role === "STUDENT" ? ["courses", "treasure_quest"] : ["TEACHER", "COORDINATOR", "SCHOOL_ADMIN"].includes(data.role) || (data.role === "SUPER_ADMIN" && data.school) ? ["reviews"] : [];
-  const keys = moduleKeys(data.roles);
-  const pages = ["overview", ...new Set([...extra, "treasure_quest", "workspace", ...lists])];
+  const keys = orderedModules(data.role,data.roles);
+  const pages = ["overview", ...new Set([...extra, "workspace", ...lists])];
   const activeModule = page.startsWith("module/") && keys.includes(page.slice(7)) ? page.slice(7) : null;
   const current = activeModule ? "workspace" : pages.includes(page) ? page : "overview";
   const title = activeModule ? groups[activeModule].title : current==="workspace" ? "All modules" : label(current);
-  const side = lists.filter((k) => k !== "results").slice(0, 2); // any list the API returns shows up automatically
+
 
   return (
     <div className="app-layout">
@@ -95,8 +95,8 @@ function App() {
         <div className="flex items-center justify-between"><span className="flex items-center gap-2 font-display text-2xl"><Logo className="h-9 w-9" />LearnSphere</span>
           <button className="min-h-11 md:hidden" aria-expanded={menu} onClick={() => setMenu(!menu)}>Menu</button></div>
         <nav className={`${menu ? "block" : "hidden"} mt-4 space-y-1 md:block`}>
-          {pages.map((p) => <a key={p} href={`#${p}`} aria-current={p === current ? "page" : undefined} className={`flex items-center gap-2 rounded-xl px-3 py-2 transition hover:bg-cyan ${p === current ? "bg-violet font-semibold text-white" : ""}`}><Badge name={p} className="nav-badge"/>{p==="workspace"?"All modules":label(p)}</a>)}
-        <div className="ws-side-modules"><p className="ws-nav-label">Learning & workspaces</p>{keys.filter(k=>!["live","billing"].includes(k)).map(k=><a key={k} href={"#module/"+k} aria-current={activeModule===k?"page":undefined} className={activeModule===k?"ws-nav active":"ws-nav"}><Badge name={k} className="nav-badge"/>{groups[k].title}</a>)}</div>
+          {pages.map((p) => <a key={p} href={`#${p}`} aria-current={p === current && !activeModule ? "page" : undefined} className={`flex items-center gap-2 rounded-xl px-3 py-2 transition hover:bg-cyan ${p === current && !activeModule ? "bg-violet font-semibold text-white" : ""}`}><Badge name={p} className="nav-badge"/>{p==="workspace"?"All modules":label(p)}</a>)}
+        <div className="ws-side-modules"><p className="ws-nav-label">Learning & workspaces</p>{keys.filter(k=>!["live","billing","interventions","data-requests","portfolios"].includes(k)&&!(data.role==="STUDENT"&&["assessment","curriculum","users","dashboards","analytics","guardian-links"].includes(k))).map(k=><a key={k} href={"#module/"+k} aria-current={activeModule===k?"page":undefined} className={activeModule===k?"ws-nav active":"ws-nav"}><Badge name={k} className="nav-badge"/>{groups[k].title}</a>)}</div>
         </nav>
         <div className="mt-8 hidden rounded-2xl bg-cyan p-4 text-center md:block"><img src="/art/rocket.png" alt="" className="mx-auto h-20 w-20" /><b>Keep going!</b><p className="text-xs">Small steps every day.</p></div>
       </aside>
@@ -116,15 +116,14 @@ function App() {
           </div>
         )}
         {current === "overview" && <><a href="#workspace" className="ws-dashboard-link">Explore all learning and management modules <span>→</span></a><Overview data={data} lists={lists} /></>}
-        {current === "workspace" && (activeModule ? <ModulePage key={activeModule} module={activeModule} data={data}/> : <WorkspaceHub roles={data.roles}/>)}
+        {current === "workspace" && (activeModule ? <ModulePage key={activeModule} module={activeModule} data={data}/> : <WorkspaceHub roles={data.roles} role={data.role}/>)}
         {current === "courses" && <Courses search={search} onChange={load} />}
         {current === "reviews" && <Reviews role={data.role} />}
-        {current === "treasure_quest" && <TreasureQuest studentId={data.role === "STUDENT" ? data.userId : `practice-${data.userId}`} />}
+        {current === "treasure_quest" && data.role === "STUDENT" && <TreasureQuest studentId={data.userId} />}
+
         {lists.includes(current) && <section className="card"><DataTable key={current} rows={data.sections[current]} search={search} /></section>}
       </main>
-      {current === "overview" && side.length > 0 && (
-        <aside className="border-l border-slate-200 bg-white p-4 xl:w-72 xl:shrink-0">{side.map((k) => <SideList key={k} title={label(k)} rows={data.sections[k]} />)}</aside>
-      )}
+
     </div>
   );
 }
