@@ -146,12 +146,18 @@ export class AIService {
     ) {
       return;
     }
-    throw new ForbiddenError('Only same-school COORDINATOR or SCHOOL_ADMIN may review school AI assets');
+    throw new ForbiddenError(
+      'Only same-school COORDINATOR or SCHOOL_ADMIN may review school AI assets',
+    );
   }
 
   // ---- AI Tutor ----
 
-  async askTutor(actor: AuthContext, input: { topicKey: string; question: string }, meta: RequestMeta) {
+  async askTutor(
+    actor: AuthContext,
+    input: { topicKey: string; question: string },
+    meta: RequestMeta,
+  ) {
     if (!actor.schoolId || !hasRole(actor, RoleCode.STUDENT)) {
       throw new ForbiddenError('Only enrolled students may use the AI tutor');
     }
@@ -176,7 +182,10 @@ export class AIService {
       include: {
         section: true,
         academicYear: true,
-        subjectSelections: { where: { status: SelectionStatus.ACTIVE }, select: { subjectId: true } },
+        subjectSelections: {
+          where: { status: SelectionStatus.ACTIVE },
+          select: { subjectId: true },
+        },
       },
     });
     let matchedTopic: { chapterId: string; syllabusVersionId: string } | null = null;
@@ -359,9 +368,15 @@ export class AIService {
     return msg;
   }
 
-  async reportTutorMessage(actor: AuthContext, messageId: string, reason: string, meta: RequestMeta) {
+  async reportTutorMessage(
+    actor: AuthContext,
+    messageId: string,
+    reason: string,
+    meta: RequestMeta,
+  ) {
     const msg = await this.prisma.tutorMessage.findUnique({ where: { id: messageId } });
-    if (!msg || msg.studentUserId !== actor.userId) throw new NotFoundError('Tutor message not found');
+    if (!msg || msg.studentUserId !== actor.userId)
+      throw new NotFoundError('Tutor message not found');
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.tutorMessage.update({
         where: { id: messageId },
@@ -381,9 +396,15 @@ export class AIService {
     });
   }
 
-  async escalateTutorMessage(actor: AuthContext, messageId: string, note: string, meta: RequestMeta) {
+  async escalateTutorMessage(
+    actor: AuthContext,
+    messageId: string,
+    note: string,
+    meta: RequestMeta,
+  ) {
     const msg = await this.prisma.tutorMessage.findUnique({ where: { id: messageId } });
-    if (!msg || msg.studentUserId !== actor.userId) throw new NotFoundError('Tutor message not found');
+    if (!msg || msg.studentUserId !== actor.userId)
+      throw new NotFoundError('Tutor message not found');
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.tutorMessage.update({
         where: { id: messageId },
@@ -410,7 +431,11 @@ export class AIService {
     if (!actor.schoolId) throw new ForbiddenError('School scope required');
     const schoolId = actor.schoolId;
 
-    if (isSuperAdmin(actor) || isSchoolAdminFor(actor, schoolId) || isCoordinatorFor(actor, schoolId)) {
+    if (
+      isSuperAdmin(actor) ||
+      isSchoolAdminFor(actor, schoolId) ||
+      isCoordinatorFor(actor, schoolId)
+    ) {
       const items = await this.prisma.tutorMessage.findMany({
         where: { schoolId, escalatedAt: { not: null } },
         orderBy: { escalatedAt: 'desc' },
@@ -453,6 +478,38 @@ export class AIService {
     return { items };
   }
 
+  private async assertCanManageJob(
+    actor: AuthContext,
+    job: {
+      schoolId: string | null;
+      boardId: string;
+      createdById: string;
+    },
+  ): Promise<void> {
+    if (job.schoolId === null) {
+      await this.assertCanReviewOrPublish(actor, job);
+      return;
+    }
+
+    if (
+      isSuperAdmin(actor) ||
+      isSchoolAdminFor(actor, job.schoolId) ||
+      isCoordinatorFor(actor, job.schoolId)
+    ) {
+      return;
+    }
+
+    if (
+      actor.schoolId === job.schoolId &&
+      hasRole(actor, RoleCode.TEACHER) &&
+      actor.userId === job.createdById
+    ) {
+      return;
+    }
+
+    throw new ForbiddenError('Not authorized to manage this AI job');
+  }
+
   // ---- AI & Video Jobs (idempotent, retry-safe) ----
 
   async createJob(
@@ -468,14 +525,8 @@ export class AIService {
     },
     meta: RequestMeta,
   ) {
-    // Idempotency: repeat submission returns existing job without creating duplicate
-    const existing = await this.prisma.aIJob.findUnique({
-      where: { idempotencyKey: input.idempotencyKey },
-      include: { generatedAsset: true },
-    });
-    if (existing) return existing;
-
     let schoolId: string | null = null;
+
     if (input.scope === 'GLOBAL') {
       if (actor.schoolId !== null || (!isSuperAdmin(actor) && !isContentReviewer(actor))) {
         throw new ForbiddenError('Only platform users may queue global AI jobs');
@@ -485,31 +536,71 @@ export class AIService {
       schoolId = actor.schoolId;
     }
 
+    await this.assertCanManageJob(actor, {
+      schoolId,
+      boardId: input.boardId,
+      createdById: actor.userId,
+    });
+
     return this.prisma.$transaction(async (tx) => {
-      const job = await tx.aIJob.create({
-        data: {
-          schoolId,
-          boardId: input.boardId,
-          topicKey: input.topicKey,
-          jobType: input.jobType,
-          state: AIJobState.QUEUED,
-          inputJson: {
-            learningOutcomeCode: input.learningOutcomeCode ?? null,
+      const created = await tx.aIJob.createMany({
+        data: [
+          {
+            schoolId,
+            boardId: input.boardId,
+            topicKey: input.topicKey,
+            jobType: input.jobType,
+            state: AIJobState.QUEUED,
+            inputJson: {
+              learningOutcomeCode: input.learningOutcomeCode ?? null,
+            },
+            maxAttempts: input.maxAttempts,
+            idempotencyKey: input.idempotencyKey,
+            createdById: actor.userId,
           },
-          maxAttempts: input.maxAttempts,
-          idempotencyKey: input.idempotencyKey,
-          createdById: actor.userId,
-        },
+        ],
+        skipDuplicates: true,
       });
-      await writeAuditEvent(tx, {
-        schoolId,
-        actorId: actor.userId,
-        actorRole: primaryRoleCode(actor),
-        action: 'AI_JOB_CREATED',
-        entityType: 'AIJob',
-        entityId: job.id,
-        requestId: meta.requestId,
+
+      const job = await tx.aIJob.findUnique({
+        where: { idempotencyKey: input.idempotencyKey },
+        include: { generatedAsset: true },
       });
+
+      if (!job) {
+        throw new ConflictError('Unable to resolve AI job');
+      }
+
+      if (job.schoolId !== schoolId || job.createdById !== actor.userId) {
+        throw new ConflictError('Idempotency key is unavailable');
+      }
+
+      const existingInput = job.inputJson as {
+        learningOutcomeCode?: string | null;
+      };
+
+      if (
+        job.boardId !== input.boardId ||
+        job.topicKey !== input.topicKey ||
+        job.jobType !== input.jobType ||
+        job.maxAttempts !== input.maxAttempts ||
+        (existingInput.learningOutcomeCode ?? null) !== (input.learningOutcomeCode ?? null)
+      ) {
+        throw new ConflictError('Idempotency key was used for a different request');
+      }
+
+      if (created.count === 1) {
+        await writeAuditEvent(tx, {
+          schoolId,
+          actorId: actor.userId,
+          actorRole: primaryRoleCode(actor),
+          action: 'AI_JOB_CREATED',
+          entityType: 'AIJob',
+          entityId: job.id,
+          requestId: meta.requestId,
+        });
+      }
+
       return job;
     });
   }
@@ -517,12 +608,13 @@ export class AIService {
   /**
    * Executes a QUEUED or RETRYING AI job safely (never duplicates GeneratedAsset).
    */
-  async processJob(jobId: string) {
+  async processJob(actor: AuthContext, jobId: string) {
     const job = await this.prisma.aIJob.findUnique({
       where: { id: jobId },
       include: { generatedAsset: true },
     });
     if (!job) throw new NotFoundError('AI job not found');
+    await this.assertCanManageJob(actor, job);
     if (job.generatedAsset) {
       return { job, asset: job.generatedAsset };
     }
@@ -530,24 +622,55 @@ export class AIService {
       return { job, asset: null };
     }
 
-    await this.prisma.aIJob.update({
-      where: { id: jobId },
-      data: { state: AIJobState.RUNNING, attempts: { increment: 1 } },
+    const claimed = await this.prisma.aIJob.updateMany({
+      where: {
+        id: jobId,
+        state: { in: [AIJobState.QUEUED, AIJobState.RETRYING] },
+        attempts: job.attempts,
+        maxAttempts: { gt: job.attempts },
+      },
+      data: {
+        state: AIJobState.RUNNING,
+        attempts: { increment: 1 },
+      },
     });
 
-    const snippets = await this.gatherPublishedSnippets(job.schoolId, job.topicKey);
-    const citations: Citation[] = snippets.map((s) => ({
-      sourceType: s.sourceType,
-      sourceId: s.sourceId,
-      title: s.title,
-    }));
+    if (claimed.count !== 1) {
+      const current = await this.prisma.aIJob.findUnique({
+        where: { id: jobId },
+        include: { generatedAsset: true },
+      });
+
+      if (!current) throw new NotFoundError('AI job not found');
+
+      await this.assertCanManageJob(actor, current);
+
+      return {
+        job: current,
+        asset: current.generatedAsset,
+      };
+    }
 
     try {
+      const snippets = await this.gatherPublishedSnippets(job.schoolId, job.topicKey);
+
+      const citations: Citation[] = snippets.map((s) => ({
+        sourceType: s.sourceType,
+        sourceId: s.sourceId,
+        title: s.title,
+      }));
+
       let assetType: GeneratedAssetType;
       let contentJson: Prisma.InputJsonValue;
       let license: string | null = null;
       let isDuplicate = false;
-      let usage: { provider: string; model: string; inputTokens: number; outputTokens: number; costUsd: string };
+      let usage: {
+        provider: string;
+        model: string;
+        inputTokens: number;
+        outputTokens: number;
+        costUsd: string;
+      };
 
       if (job.jobType === AIJobType.VIDEO_STORYBOARD) {
         const res = await this.aiProvider.generateStoryboard(job.topicKey, snippets);
@@ -556,7 +679,9 @@ export class AIService {
         usage = res.usage;
       } else if (job.jobType === AIJobType.VIDEO_RENDER) {
         const sb = await this.aiProvider.generateStoryboard(job.topicKey, snippets);
-        const vid = await this.videoProvider.renderConceptVideo(job.topicKey, { scenes: sb.scenes });
+        const vid = await this.videoProvider.renderConceptVideo(job.topicKey, {
+          scenes: sb.scenes,
+        });
         assetType = GeneratedAssetType.CONCEPT_VIDEO;
         contentJson = {
           assetUrl: vid.assetUrl,
@@ -578,7 +703,10 @@ export class AIService {
         const dup = await this.prisma.questionVersion.findFirst({
           where: {
             prompt: res.question.prompt,
-            question: { topicKey: job.topicKey, ...(job.schoolId ? { schoolId: job.schoolId } : {}) },
+            question: {
+              topicKey: job.topicKey,
+              ...(job.schoolId ? { schoolId: job.schoolId } : {}),
+            },
           },
           select: { id: true },
         });
@@ -662,9 +790,7 @@ export class AIService {
         where: { id: assetId },
         data: {
           status:
-            decision === 'APPROVED'
-              ? GeneratedAssetStatus.APPROVED
-              : GeneratedAssetStatus.REJECTED,
+            decision === 'APPROVED' ? GeneratedAssetStatus.APPROVED : GeneratedAssetStatus.REJECTED,
           approvedAt: decision === 'APPROVED' ? new Date() : null,
         },
       });

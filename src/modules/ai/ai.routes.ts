@@ -102,7 +102,7 @@ export function createAIRouter(
   router.post('/jobs/:id/run', async (req, res, next) => {
     try {
       const params = IdParamSchema.parse(req.params);
-      res.status(200).json(await service.processJob(params.id));
+      res.status(200).json(await service.processJob(getAuth(req), params.id));
     } catch (err) {
       next(err);
     }
