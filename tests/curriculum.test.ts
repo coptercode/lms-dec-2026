@@ -539,6 +539,32 @@ describe('Phase 3: Curriculum & Consent Fix', () => {
     expect(allocRes.status).toBe(201);
     const allocId = (allocRes.body as { allocation: { id: string } }).allocation.id;
 
+    // Verify active allocation filtering and teacher scope.
+    const activeAllocations = await request(app)
+      .get('/api/v1/curriculum/teacher-allocations?status=ACTIVE')
+      .set('Authorization', `Bearer ${teacherAToken}`);
+
+    expect(activeAllocations.status).toBe(200);
+
+    const activeItems = (activeAllocations.body as {
+      items: Array<{ id: string; status: string; teacherUserId: string }>;
+    }).items;
+
+    expect(activeItems.map((a) => a.id)).toContain(allocId);
+    expect(activeItems.every((a) => a.status === 'ACTIVE' && a.teacherUserId === teacherAId)).toBe(true);
+
+    const invalidStatus = await request(app)
+      .get('/api/v1/curriculum/teacher-allocations?status=INVALID')
+      .set('Authorization', `Bearer ${teacherAToken}`);
+
+    expect(invalidStatus.status).toBe(400);
+
+    const studentDenied = await request(app)
+      .get('/api/v1/curriculum/teacher-allocations?status=ACTIVE')
+      .set('Authorization', `Bearer ${studentA1Token}`);
+
+    expect(studentDenied.status).toBe(403);
+
     // Item 5: teacher sees student1 (taking Math), NOT student2 (taking Art in same section)
     const myStudents = await request(app)
       .get('/api/v1/curriculum/my-students')
@@ -573,6 +599,28 @@ describe('Phase 3: Curriculum & Consent Fix', () => {
       .post(`/api/v1/curriculum/teacher-allocations/${allocId}/end`)
       .set('Authorization', `Bearer ${schoolAAdminToken}`);
     expect(endAlloc.status).toBe(200);
+    // Ended allocations must disappear from the active list.
+    const afterEnd = await request(app)
+      .get('/api/v1/curriculum/teacher-allocations?status=ACTIVE')
+      .set('Authorization', `Bearer ${teacherAToken}`);
+
+    expect(afterEnd.status).toBe(200);
+    expect(
+      (afterEnd.body as { items: Array<{ id: string }> }).items.map((a) => a.id),
+    ).not.toContain(allocId);
+
+    const endedAllocations = await request(app)
+      .get('/api/v1/curriculum/teacher-allocations?status=ENDED')
+      .set('Authorization', `Bearer ${teacherAToken}`);
+
+    expect(endedAllocations.status).toBe(200);
+
+    const endedItems = (endedAllocations.body as {
+      items: Array<{ id: string; status: string }>;
+    }).items;
+
+    expect(endedItems.map((a) => a.id)).toContain(allocId);
+    expect(endedItems.every((a) => a.status === 'ENDED')).toBe(true);
   });
 
   it('item 10: import enforces size limits, creator cannot approve, rollback rejected if draft edited or cloned', async () => {

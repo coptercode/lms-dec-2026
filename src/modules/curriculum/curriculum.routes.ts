@@ -1,5 +1,5 @@
 import { Router, type Request } from 'express';
-import type { PrismaClient } from '../../generated/prisma/client.js';
+import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import { createRequireAuth } from '../../shared/auth/middleware.js';
 import type { Env } from '../../shared/config/env.js';
 import { UnauthorizedError } from '../../shared/errors/app-error.js';
@@ -451,11 +451,28 @@ export function createCurriculumRouter(prisma: PrismaClient, env: Env): Router {
       }
       const limit = Math.min(100, Math.max(1, Number(req.query.limit ?? 20) || 20));
       const offset = Math.max(0, Number(req.query.offset ?? 0) || 0);
-      const where = isSA
+      const status = req.query.status;
+
+      if (status !== undefined && status !== 'ACTIVE' && status !== 'ENDED') {
+        res.status(400).json({
+          error: {
+            code: 'BAD_REQUEST',
+            message: 'Allocation status must be ACTIVE or ENDED',
+          },
+        });
+        return;
+      }
+
+      const scope = isSA
         ? {}
         : isAdmin
           ? { schoolId: auth.schoolId ?? '' }
           : { schoolId: auth.schoolId ?? '', teacherUserId: auth.userId };
+
+      const where: Prisma.TeacherAllocationWhereInput = {
+        ...scope,
+        ...(status === 'ACTIVE' || status === 'ENDED' ? { status } : {}),
+      };
       const [items, total] = await Promise.all([
         prisma.teacherAllocation.findMany({
           where,
