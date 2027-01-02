@@ -39,7 +39,10 @@ import {
   type StorageAdapter,
   validateUploadContent,
 } from '../../shared/storage/storage.js';
-import { comparePercentRatios, isStrictlyAboveThreshold } from '../assessment/progression.helpers.js';
+import {
+  comparePercentRatios,
+  isStrictlyAboveThreshold,
+} from '../assessment/progression.helpers.js';
 import type { RequestMeta } from '../identity/identity.service.js';
 import { buildCsvBuffer, buildPdfBuffer, buildXlsxBuffer } from './export-formatters.js';
 
@@ -58,9 +61,7 @@ export class AnalyticsService {
 
   private isAdminOrCoordinator(actor: AuthContext, schoolId: string): boolean {
     return (
-      isSuperAdmin(actor) ||
-      isSchoolAdminFor(actor, schoolId) ||
-      isCoordinatorFor(actor, schoolId)
+      isSuperAdmin(actor) || isSchoolAdminFor(actor, schoolId) || isCoordinatorFor(actor, schoolId)
     );
   }
 
@@ -140,24 +141,66 @@ export class AnalyticsService {
       if (!ok) throw new ForbiddenError('No approved consented guardian link for this learner');
     }
 
-    const [attendanceRecords, chapterUnlocks, submissions, practicals] = await Promise.all([
-      this.prisma.attendanceRecord.findMany({
-        where: { schoolId, studentUserId },
-        select: { status: true },
-      }),
-      this.prisma.chapterUnlock.findMany({
-        where: { schoolId, studentUserId },
-        select: { chapterId: true, state: true, unlockSource: true, reviewRequired: true },
-      }),
-      this.prisma.submission.findMany({
-        where: { schoolId, studentUserId, feedbackPublished: true },
-        select: { id: true, assignmentId: true, earnedMarks: true, feedback: true, feedbackPublishedAt: true },
-      }),
-      this.prisma.practicalRecord.findMany({
-        where: { schoolId, studentUserId, status: { in: [PracticalStatus.GRADED, PracticalStatus.VERIFIED] } },
-        select: { id: true, title: true, earnedMarks: true, maxMarks: true, status: true },
-      }),
-    ]);
+    const [attendanceRecords, chapterUnlocks, submissions, practicals, assessmentAttempts] =
+      await Promise.all([
+        this.prisma.attendanceRecord.findMany({
+          where: { schoolId, studentUserId },
+          select: { status: true },
+        }),
+        this.prisma.chapterUnlock.findMany({
+          where: { schoolId, studentUserId },
+          select: { chapterId: true, state: true, unlockSource: true, reviewRequired: true },
+        }),
+        this.prisma.submission.findMany({
+          where: { schoolId, studentUserId, feedbackPublished: true },
+          select: {
+            id: true,
+            assignmentId: true,
+            earnedMarks: true,
+            feedback: true,
+            feedbackPublishedAt: true,
+          },
+        }),
+        this.prisma.practicalRecord.findMany({
+          where: {
+            schoolId,
+            studentUserId,
+            status: { in: [PracticalStatus.GRADED, PracticalStatus.VERIFIED] },
+          },
+          select: { id: true, title: true, earnedMarks: true, maxMarks: true, status: true },
+        }),
+        this.prisma.attempt.findMany({
+          where: {
+            schoolId,
+            studentUserId,
+            status: AttemptStatus.FINALIZED,
+            assessment: { schoolId, resultsReleased: true },
+          },
+          select: {
+            assessmentId: true,
+            attemptNumber: true,
+            finalizedAt: true,
+            assessment: {
+              select: {
+                title: true,
+                subjectId: true,
+                chapterId: true,
+              },
+            },
+            scores: {
+              where: { isFinal: true },
+              orderBy: { versionNumber: 'desc' },
+              take: 1,
+              select: {
+                earnedMarks: true,
+                maxMarks: true,
+                hasUngradedSubjective: true,
+              },
+            },
+          },
+          orderBy: [{ assessmentId: 'asc' }, { attemptNumber: 'desc' }],
+        }),
+      ]);
 
     const attendanceSummary = {
       present: attendanceRecords.filter((r) => r.status === 'PRESENT').length,
@@ -172,6 +215,28 @@ export class AnalyticsService {
       attendanceSummary,
       chapterUnlocks,
       publishedAssignmentFeedback: submissions,
+      publishedAssessmentResults: assessmentAttempts.flatMap((attempt) => {
+        const score = attempt.scores[0];
+        if (!score || score.hasUngradedSubjective) return [];
+
+        const earned = Number(score.earnedMarks);
+        const max = Number(score.maxMarks);
+
+        return [
+          {
+            assessmentId: attempt.assessmentId,
+            title: attempt.assessment.title,
+            subjectId: attempt.assessment.subjectId,
+            chapterId: attempt.assessment.chapterId,
+            attemptNumber: attempt.attemptNumber,
+            finalizedAt: attempt.finalizedAt,
+            earnedMarks: score.earnedMarks.toString(),
+            maxMarks: score.maxMarks.toString(),
+            percentage: max > 0 ? ((earned / max) * 100).toFixed(2) : '0.00',
+            status: 'RESULT_PUBLISHED',
+          },
+        ];
+      }),
       practicals,
     };
   }
@@ -227,11 +292,14 @@ export class AnalyticsService {
     } else if (hasRole(actor, RoleCode.TEACHER)) {
       const allocs = await this.getTeacherAllocatedPairs(schoolId, actor.userId);
       const allocatedIds = Array.from(new Set(allocs.map((a) => a.subjectId)));
-      allowedSubjectIds = subjectId
-        ? allocatedIds.filter((id) => id === subjectId)
-        : allocatedIds;
+      allowedSubjectIds = subjectId ? allocatedIds.filter((id) => id === subjectId) : allocatedIds;
       if (allowedSubjectIds.length === 0) {
-        return { policyAttemptRule: null, topicMastery: [], weakAreas: [], syllabusCoverage: { totalTopics: 0, topicsWithPublishedLessons: 0 } };
+        return {
+          policyAttemptRule: null,
+          topicMastery: [],
+          weakAreas: [],
+          syllabusCoverage: { totalTopics: 0, topicsWithPublishedLessons: 0 },
+        };
       }
     } else {
       throw new ForbiddenError('Insufficient permissions for school analytics');
@@ -282,8 +350,12 @@ export class AnalyticsService {
         const valid = studentAttempts
           .map((a) => ({ attempt: a, score: a.scores[0] }))
           .filter(
-            (x): x is { attempt: (typeof studentAttempts)[number]; score: NonNullable<(typeof x)['score']> } =>
-              Boolean(x.score),
+            (
+              x,
+            ): x is {
+              attempt: (typeof studentAttempts)[number];
+              score: NonNullable<(typeof x)['score']>;
+            } => Boolean(x.score),
           );
         if (valid.length === 0) continue;
 
@@ -317,10 +389,7 @@ export class AnalyticsService {
           passedCount += 1;
         } else {
           belowThresholdCount += 1;
-          weakTopicsMap.set(
-            assessment.topicKey,
-            (weakTopicsMap.get(assessment.topicKey) ?? 0) + 1,
-          );
+          weakTopicsMap.set(assessment.topicKey, (weakTopicsMap.get(assessment.topicKey) ?? 0) + 1);
         }
       }
     }
@@ -556,7 +625,10 @@ export class AnalyticsService {
       data: { downloadedAt: new Date(), downloadCount: { increment: 1 } },
     });
 
-    return { downloadUrl: `/api/v1/exports/downloads/${token}`, expiresAt: exp.expiresAt.toISOString() };
+    return {
+      downloadUrl: `/api/v1/exports/downloads/${token}`,
+      expiresAt: exp.expiresAt.toISOString(),
+    };
   }
 
   async streamExportDownload(token: string) {
@@ -621,7 +693,12 @@ export class AnalyticsService {
     meta: RequestMeta,
   ) {
     const schoolId = this.requireSchool(actor);
-    await this.assertTeacherAllocatedToStudent(actor, schoolId, input.studentUserId, input.subjectId);
+    await this.assertTeacherAllocatedToStudent(
+      actor,
+      schoolId,
+      input.studentUserId,
+      input.subjectId,
+    );
 
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.intervention.create({
@@ -677,7 +754,12 @@ export class AnalyticsService {
   async updateIntervention(
     actor: AuthContext,
     id: string,
-    input: { status?: InterventionStatus; outcome?: string; internalNotes?: string; dueAt?: string },
+    input: {
+      status?: InterventionStatus;
+      outcome?: string;
+      internalNotes?: string;
+      dueAt?: string;
+    },
     meta: RequestMeta,
   ) {
     const schoolId = this.requireSchool(actor);
@@ -730,7 +812,12 @@ export class AnalyticsService {
     meta: RequestMeta,
   ) {
     const schoolId = this.requireSchool(actor);
-    await this.assertTeacherAllocatedToStudent(actor, schoolId, input.studentUserId, input.subjectId);
+    await this.assertTeacherAllocatedToStudent(
+      actor,
+      schoolId,
+      input.studentUserId,
+      input.subjectId,
+    );
 
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.practicalRecord.create({
@@ -785,7 +872,8 @@ export class AnalyticsService {
         where: { id },
         data: {
           earnedMarks: earned,
-          vivaMarks: input.vivaMarks !== undefined ? new Prisma.Decimal(input.vivaMarks) : rec.vivaMarks,
+          vivaMarks:
+            input.vivaMarks !== undefined ? new Prisma.Decimal(input.vivaMarks) : rec.vivaMarks,
           vivaNotes: input.vivaNotes ?? rec.vivaNotes,
           status: input.verify ? PracticalStatus.VERIFIED : PracticalStatus.GRADED,
           gradedById: actor.userId,
@@ -863,7 +951,9 @@ export class AnalyticsService {
         where: {
           schoolId,
           studentUserId,
-          visibility: { in: [PortfolioVisibility.TEACHER_VISIBLE, PortfolioVisibility.PARENT_VISIBLE] },
+          visibility: {
+            in: [PortfolioVisibility.TEACHER_VISIBLE, PortfolioVisibility.PARENT_VISIBLE],
+          },
         },
         orderBy: { createdAt: 'desc' },
       });
@@ -924,7 +1014,10 @@ export class AnalyticsService {
         scanStatus: ScanStatus.PENDING_UPLOAD,
       },
     });
-    return { uploadUrl: `/api/v1/portfolios/uploads/${rawToken}`, expiresAt: expiresAt.toISOString() };
+    return {
+      uploadUrl: `/api/v1/portfolios/uploads/${rawToken}`,
+      expiresAt: expiresAt.toISOString(),
+    };
   }
 
   async handlePortfolioUpload(rawToken: string, data: Buffer) {

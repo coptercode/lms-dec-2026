@@ -233,7 +233,12 @@ beforeAll(async () => {
   });
   sectionAId = sec.id;
   const enr = await prisma.enrolment.create({
-    data: { schoolId: schoolAId, academicYearId: year.id, sectionId: sectionAId, studentUserId: studentA1Id },
+    data: {
+      schoolId: schoolAId,
+      academicYearId: year.id,
+      sectionId: sectionAId,
+      studentUserId: studentA1Id,
+    },
   });
   await prisma.studentSubjectSelection.create({
     data: { schoolId: schoolAId, enrolmentId: enr.id, subjectId },
@@ -297,8 +302,11 @@ describe('Phase 6B: Analytics, Exports, Interventions, Practicals & Portfolios',
       .set('Authorization', `Bearer ${adminAToken}`);
     expect(beforeTest.status).toBe(200);
     expect(
-      (beforeTest.body as { masteryCounts: { passed: number; videoCompletionCountedAsMastery: boolean } })
-        .masteryCounts,
+      (
+        beforeTest.body as {
+          masteryCounts: { passed: number; videoCompletionCountedAsMastery: boolean };
+        }
+      ).masteryCounts,
     ).toMatchObject({ passed: 0, videoCompletionCountedAsMastery: false });
 
     // Create test: attempt 1 passes (100), attempt 2 fails (0)
@@ -349,7 +357,10 @@ describe('Phase 6B: Analytics, Exports, Interventions, Practicals & Portfolios',
     await request(app)
       .post(`/api/v1/assessment/attempts/${a1}/submit`)
       .set('Authorization', `Bearer ${studentA1Token}`)
-      .send({ idempotencyKey: `an1-${runId}`, responses: [{ assessmentItemId: itemId, answer: '9' }] });
+      .send({
+        idempotencyKey: `an1-${runId}`,
+        responses: [{ assessmentItemId: itemId, answer: '9' }],
+      });
 
     // Attempt 2: FAIL (0)
     const a2 = (
@@ -362,13 +373,19 @@ describe('Phase 6B: Analytics, Exports, Interventions, Practicals & Portfolios',
     await request(app)
       .post(`/api/v1/assessment/attempts/${a2}/submit`)
       .set('Authorization', `Bearer ${studentA1Token}`)
-      .send({ idempotencyKey: `an2-${runId}`, responses: [{ assessmentItemId: itemId, answer: '0' }] });
+      .send({
+        idempotencyKey: `an2-${runId}`,
+        responses: [{ assessmentItemId: itemId, answer: '0' }],
+      });
 
     // Under default LATEST -> belowThreshold = 1, passed = 0
     const latestSummary = await request(app)
       .get(`/api/v1/analytics/summary?syllabusVersionId=${sylId}`)
       .set('Authorization', `Bearer ${adminAToken}`);
-    expect((latestSummary.body as { masteryCounts: { passed: number; belowThreshold: number } }).masteryCounts).toMatchObject({
+    expect(
+      (latestSummary.body as { masteryCounts: { passed: number; belowThreshold: number } })
+        .masteryCounts,
+    ).toMatchObject({
       passed: 0,
       belowThreshold: 1,
     });
@@ -381,10 +398,100 @@ describe('Phase 6B: Analytics, Exports, Interventions, Practicals & Portfolios',
     const highestSummary = await request(app)
       .get(`/api/v1/analytics/summary?syllabusVersionId=${sylId}`)
       .set('Authorization', `Bearer ${adminAToken}`);
-    expect((highestSummary.body as { masteryCounts: { passed: number; belowThreshold: number } }).masteryCounts).toMatchObject({
+    expect(
+      (highestSummary.body as { masteryCounts: { passed: number; belowThreshold: number } })
+        .masteryCounts,
+    ).toMatchObject({
       passed: 1,
       belowThreshold: 0,
     });
+
+    // Parents must not see marks before results are released.
+    const beforeRelease = await request(app)
+      .get(`/api/v1/dashboards/parent/${studentA1Id}`)
+      .set('Authorization', `Bearer ${parentOkToken}`);
+
+    expect(beforeRelease.status).toBe(200);
+    type PublishedAssessmentResult = {
+      assessmentId: string;
+      title: string;
+      subjectId: string;
+      chapterId: string;
+      attemptNumber: number;
+      finalizedAt: string | null;
+      earnedMarks: string;
+      maxMarks: string;
+      percentage: string;
+      status: string;
+    };
+
+    type ParentDashboardResponse = {
+      publishedAssessmentResults: PublishedAssessmentResult[];
+    };
+
+    expect((beforeRelease.body as ParentDashboardResponse).publishedAssessmentResults).toEqual([]);
+
+    // Release results through the authorized coordinator.
+    const release = await request(app)
+      .post(`/api/v1/assessment/assessments/${aId}/release-results`)
+      .set('Authorization', `Bearer ${coordAToken}`);
+
+    expect(release.status).toBe(200);
+
+    // A consented parent can see both finalized attempts.
+    const afterRelease = await request(app)
+      .get(`/api/v1/dashboards/parent/${studentA1Id}`)
+      .set('Authorization', `Bearer ${parentOkToken}`);
+
+    expect(afterRelease.status).toBe(200);
+
+    const results = (afterRelease.body as ParentDashboardResponse).publishedAssessmentResults;
+    expect(results).toHaveLength(2);
+
+    expect(results[0]).toMatchObject({
+      assessmentId: aId,
+      title: 'Analytics Test',
+      attemptNumber: 2,
+      percentage: '0.00',
+      status: 'RESULT_PUBLISHED',
+    });
+
+    expect(results[1]).toMatchObject({
+      assessmentId: aId,
+      title: 'Analytics Test',
+      attemptNumber: 1,
+      percentage: '100.00',
+      status: 'RESULT_PUBLISHED',
+    });
+
+    expect(Number(results[0]?.earnedMarks)).toBe(0);
+    expect(Number(results[1]?.earnedMarks)).toBe(100);
+    expect(Number(results[1]?.maxMarks)).toBe(100);
+
+    // Only explicitly permitted result fields may be returned.
+    for (const result of results) {
+      expect(Object.keys(result).sort()).toEqual(
+        [
+          'assessmentId',
+          'attemptNumber',
+          'chapterId',
+          'earnedMarks',
+          'finalizedAt',
+          'maxMarks',
+          'percentage',
+          'status',
+          'subjectId',
+          'title',
+        ].sort(),
+      );
+    }
+
+    // Releasing marks must not bypass guardian consent.
+    const denied = await request(app)
+      .get(`/api/v1/dashboards/parent/${studentA1Id}`)
+      .set('Authorization', `Bearer ${parentNoToken}`);
+
+    expect(denied.status).toBe(403);
   });
 
   it('parent and teacher dashboards enforce consent and allocation scope', async () => {
@@ -434,7 +541,11 @@ describe('Phase 6B: Analytics, Exports, Interventions, Practicals & Portfolios',
     const csvRes = await request(app)
       .post('/api/v1/exports')
       .set('Authorization', `Bearer ${adminAToken}`)
-      .send({ reportType: ExportReportType.INTERVENTIONS, format: ExportFormat.CSV, expiresInMinutes: 5 });
+      .send({
+        reportType: ExportReportType.INTERVENTIONS,
+        format: ExportFormat.CSV,
+        expiresInMinutes: 5,
+      });
     expect(csvRes.status).toBe(201);
     const csvExpId = (csvRes.body as { exportRequest: { id: string } }).exportRequest.id;
 
@@ -510,7 +621,9 @@ describe('Phase 6B: Analytics, Exports, Interventions, Practicals & Portfolios',
       .set('Authorization', `Bearer ${teacherAToken}`)
       .send({ earnedMarks: '18', vivaMarks: '5', vivaNotes: 'Clear answers', verify: true });
     expect(graded.status).toBe(200);
-    expect((graded.body as { practical: { status: string; verifiedById: string } }).practical.status).toBe('VERIFIED');
+    expect(
+      (graded.body as { practical: { status: string; verifiedById: string } }).practical.status,
+    ).toBe('VERIFIED');
 
     // Portfolio: PRIVATE hidden from parent & teacher; PARENT_VISIBLE shown to consented parent
     const privItem = await request(app)
@@ -587,7 +700,9 @@ describe('Phase 6B: Analytics, Exports, Interventions, Practicals & Portfolios',
       .get(`/api/v1/interventions/${intId}`)
       .set('Authorization', `Bearer ${parentOkToken}`);
     expect(pView.status).toBe(200);
-    expect((pView.body as { intervention: { internalNotes: unknown } }).intervention.internalNotes).toBeNull();
+    expect(
+      (pView.body as { intervention: { internalNotes: unknown } }).intervention.internalNotes,
+    ).toBeNull();
 
     // End teacher allocation -> teacher immediately loses access to intervention
     await request(app)
