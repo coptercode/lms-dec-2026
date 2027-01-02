@@ -53,7 +53,7 @@ export type Dashboard = {
 type Items<T> = { items: T[]; total?: number };
 type Named = { id: string; name: string; code?: string };
 type Syllabus = { id: string; title: string; subject?: Named; class?: Named; board?: Named; status: string };
-type SyllabusDetail = Syllabus & { units: { chapters: { id: string; title: string }[] }[] };
+type SyllabusDetail = Syllabus & { units: { chapters: { id: string; title: string; topics?: {topicKey:string;title:string}[] }[] }[] };
 type ProgressChapter = { chapterId: string; title: string; state: string; scorePercent: string | null; requiredTestCount: number };
 type Progression = { thresholdPercent: string; operator: "GT"; chapters: ProgressChapter[] };
 type AssessmentSummary = {
@@ -71,9 +71,9 @@ type OverrideInput = { studentUserId: string; sourceChapterId: string; targetCha
 type Video = { title: string; subject?: { name: string } | null; progress?: { completionPercent: number; isCompleted: boolean } | null; status: string };
 type VideoDashboard = { stats: Row; allLectures: Video[]; upcomingLiveClasses: {title: string; scheduledStartAt: string; teacher?: { fullName: string }}[] };
 type Learner = { student: ReviewStudent; relationship: string };
-type ParentDashboard = { attendanceSummary: Row; chapterUnlocks: {state: string}[]; publishedAssignmentFeedback: { feedback: string; earnedMarks: string | null }[]; practicals: {title: string; earnedMarks: string | null; maxMarks: string; status: string}[] };
+type ParentDashboard = { publishedAssessmentResults?: {title:string; earnedMarks:string; maxMarks:string; percentage:string; status:string; attemptNumber:number}[]; attendanceSummary: Row; chapterUnlocks: {state: string}[]; publishedAssignmentFeedback: { feedback: string; earnedMarks: string | null }[]; practicals: {title: string; earnedMarks: string | null; maxMarks: string; status: string}[] };
 const query = (params: Record<string, string>) => new URLSearchParams(params).toString();
-async function allPages<T>(path: string, params: Record<string, string> = {}, paging: "page" | "offset" = "page"): Promise<T[]> {
+export async function allPages<T>(path: string, params: Record<string, string> = {}, paging: "page" | "offset" = "page"): Promise<T[]> {
   const items: T[] = [];
   for (let n = 0; ; n++) {
     const pagination: Record<string, string> = paging === "page" ? { page: String(n + 1), pageSize: "100" } : { limit: "100", offset: String(n * 100) };
@@ -121,7 +121,7 @@ export const api = {
       await optional(async () => {
         const v = await request<VideoDashboard>("/video-learning/dashboard");
         d.stats = { lectures: v.stats.totalLectures, videoCompletion: v.stats.avgCompletionPercent, streakDays: v.stats.streakDays };
-        d.sections.lessons = v.allLectures.map(l => ({ title: l.title, subject: l.subject?.name ?? null, completion: l.progress?.completionPercent ?? 0, status: l.progress?.isCompleted ? "COMPLETED" : l.status }));
+        d.sections.videos = v.allLectures.map(l => ({ title: l.title, subject: l.subject?.name ?? null, completion: l.progress?.completionPercent ?? null, status: l.progress?.isCompleted ? "COMPLETED" : l.status }));
         d.sections.live_classes = v.upcomingLiveClasses.map(l => ({ title: l.title, teacher: l.teacher?.fullName ?? null, startsAt: l.scheduledStartAt }));
       });
       await optional(async () => {
@@ -129,6 +129,17 @@ export const api = {
         d.results = assessments.filter(a => a.latestPublishedScore !== null).map(a => ({ assessment: a.title, student: user.fullName, percentage: a.latestPublishedScore!.percentage }));
         d.sections.results = d.results;
         d.sections.assessments = assessments.map(a => ({ title: a.title, status: a.status, attemptsUsed: a.attemptsUsed, maxAttempts: a.maxAttempts }));
+      });
+      await optional(async () => {
+        const versions = await syllabi();
+        const topics = new Map<string,string>();
+        for (const v of versions) {
+          const [detail, progress] = await Promise.all([api.syllabusDetail(v.id), progression(v.id)]);
+          const unlocked = new Set(progress.chapters.filter(c=>c.state==="UNLOCKED").map(c=>c.chapterId));
+          for(const unit of detail.units) for(const chapter of unit.chapters) if(unlocked.has(chapter.id)) for(const topic of chapter.topics??[]) topics.set(topic.topicKey,v.subject?.name??v.title);
+        }
+        const lessons = await allPages<{title:string;topicKey:string;status:string;publishedAt:string}>("/learning/lessons",{status:"PUBLISHED"},"offset");
+        d.sections.lessons = lessons.filter(l=>l.status==="PUBLISHED"&&topics.has(l.topicKey)).map(l=>({title:l.title,subject:topics.get(l.topicKey)??null,publishedAt:l.publishedAt}));
       });
       await optional(async () => { d.sections.subjects = (await syllabi()).map(s => ({title:s.title,subject:s.subject?.name??s.title})); });
       await optional(async () => { const r=await request<Items<{title:string;dueAt:string;status:string}>>("/assignments"); d.sections.assignments=r.items.map(a=>({title:a.title,dueAt:a.dueAt,status:a.status})); });
@@ -143,10 +154,11 @@ export const api = {
       await optional(async () => {
         const learners = await request<Items<Learner>>("/guardian-links/learners");
         d.sections.learners = learners.items.map(l => ({ name: l.student.fullName, relationship: l.relationship }));
-        d.sections.attendance = []; d.sections.feedback = []; d.sections.practicals = [];
+        d.sections.attendance = []; d.sections.feedback = []; d.sections.practicals = []; d.sections.results = [];
         for (const l of learners.items) {
           await optional(async () => {
             const p = await request<ParentDashboard>(`/dashboards/parent/${l.student.id}`);
+            d.sections.results.push(...(p.publishedAssessmentResults??[]).map(r=>({learner:l.student.fullName,assessment:r.title,earnedMarks:r.earnedMarks,maxMarks:r.maxMarks,percentage:r.percentage,attempt:r.attemptNumber,status:r.status})));
             d.sections.attendance.push({ learner: l.student.fullName, ...p.attendanceSummary });
             d.sections.feedback.push(...p.publishedAssignmentFeedback.map(f => ({ learner: l.student.fullName, feedback: f.feedback, marks: f.earnedMarks })));
             d.sections.practicals.push(...p.practicals.map(f => ({ learner: l.student.fullName, title: f.title, earnedMarks: f.earnedMarks, maxMarks: f.maxMarks, status: f.status })));

@@ -56,9 +56,10 @@ test('student dashboard, chapter progression and assessment attempt payloads mat
     'GET /assessment/student/summary':{items:[{assessmentId:'assessment',chapterId:'chapter',title:'Quiz',status:'NOT_STARTED',maxAttempts:3,attemptsUsed:0,latestPublishedScore:{percentage:'75.00'}}],total:1},
     'GET /curriculum/syllabi':{items:[{id:'syllabus',title:'Math',subject:{name:'Math'}}],total:1},
     'GET /assessment/progression/chapters':c=>{assert.match(c.search,/syllabusVersionId=syllabus/);return {thresholdPercent:'70',chapters:[{chapterId:'chapter',title:'Algebra',state:'UNLOCKED',scorePercent:null}]};},
+    'GET /learning/lessons':{items:[{title:'Published lesson',topicKey:'topic',status:'PUBLISHED'}],total:1},
     'GET /assignments':{items:[{title:'Worksheet',status:'PUBLISHED',dueAt:'tomorrow'}]},
     ['GET /attendance/students/'+user().id]:{items:[{status:'PRESENT',session:{sessionDate:'today'}}]},
-    'GET /curriculum/syllabi/syllabus':{syllabus:{id:'syllabus',title:'Math',units:[]}},
+    'GET /curriculum/syllabi/syllabus':{syllabus:{id:'syllabus',title:'Math',units:[{chapters:[{id:'chapter',topics:[{topicKey:'topic',title:'Topic'}]}]}]}},
     'GET /assessment/assessments/assessment':{assessment:{title:'Quiz',thresholdPercent:'70'},items:[{id:'item',prompt:'Question',questionType:'MCQ_SINGLE',options:['A','B'],marks:'1'}]},
     'GET /assessment/attempts/mine':{items:[],total:0},
     'POST /assessment/assessments/assessment/attempts':{attempt:{id:'attempt'}},
@@ -66,7 +67,7 @@ test('student dashboard, chapter progression and assessment attempt payloads mat
     'POST /assessment/attempts/attempt/submit':c=>{assert.deepEqual(c.body.responses,[{assessmentItemId:'item',answer:'A'}]);assert.ok(c.body.idempotencyKey); return {attempt:{status:'FINALIZED'},score:{earnedMarks:'1',maxMarks:'1'}};},
   });
   await api.login({email:'sample@example.local',password:'fixture-password'});
-  const d=await api.dashboard();assert.equal(d.role,'STUDENT');assert.equal(d.results[0].percentage,'75.00');assert.equal(d.sections.lessons[0].title,'Algebra');
+  const d=await api.dashboard();assert.equal(d.role,'STUDENT');assert.equal(d.results[0].percentage,'75.00');assert.equal(d.sections.lessons[0].title,'Published lesson');
   const chapters=await api.chapters();assert.equal(chapters[0].tests[0].assessmentId,'assessment');assert.equal(chapters.length,1);assert.equal(chapters[0].syllabusVersionId,'syllabus');assert.equal((await api.syllabusDetail('syllabus')).title,'Math');assert.equal(d.sections.assignments[0].title,'Worksheet');assert.equal(d.sections.attendance[0].status,'PRESENT');assert.ok(!calls.some(c=>c.route.includes('/subjects/student/assigned')));
   const session=await api.test('assessment');assert.equal(session.attemptId,'attempt');assert.deepEqual(session.questions[0].options,['A','B']);
   await api.saveResponses(session.attemptId,[{assessmentItemId:'item',answer:'A'}]);
@@ -75,7 +76,7 @@ test('student dashboard, chapter progression and assessment attempt payloads mat
 test('role-specific API calls use allowed endpoints and map nested records',async()=>{
   const cases=[
     ['TEACHER',{'GET /dashboards/teacher':{allocatedSectionsCount:1,enrolledStudentsCount:2,pendingGradingCount:0},'GET /curriculum/my-students':{items:[{student:user(),section:{name:'10A'}}]}},'members'],
-    ['PARENT',{'GET /guardian-links/learners':{items:[{student:user(),relationship:'Parent'}]},['GET /dashboards/parent/'+user().id]:{attendanceSummary:{present:3},chapterUnlocks:[],publishedAssignmentFeedback:[],practicals:[]}},'attendance'],
+    ['PARENT',{'GET /guardian-links/learners':{items:[{student:user(),relationship:'Parent'}]},['GET /dashboards/parent/'+user().id]:{attendanceSummary:{present:3},chapterUnlocks:[],publishedAssignmentFeedback:[],publishedAssessmentResults:[{title:"Real Numbers",earnedMarks:"8",maxMarks:"10",percentage:"80.00",attemptNumber:1,status:"RESULT_PUBLISHED"}],practicals:[]}},'attendance'],
     ['SCHOOL_ADMIN',{'GET /video-learning/admin/overview':{totalLectures:1},'GET /users':{items:[user()],total:1},'GET /curriculum/sections':{items:[{name:'10A',code:'10A'}]}},'classes'],
     ['SUPER_ADMIN',{'GET /video-learning/admin/overview':{totalLectures:1},'GET /users':{items:[user()],total:1},'GET /curriculum/sections':{items:[]},'GET /platform/schools':{schools:[{name:'Sample School',status:'ACTIVE'}]}},'schools'],
     ['COORDINATOR',{'GET /curriculum/syllabi':{items:[{title:'Math',status:'PUBLISHED'}],total:1}},'syllabi'],
@@ -84,7 +85,7 @@ test('role-specific API calls use allowed endpoints and map nested records',asyn
   ];
   for(const [role,routes,section] of cases){
     fixture({'GET /users/me':user(role),...routes});
-    const d=await api.dashboard();assert.equal(d.role,role);assert.ok(d.sections[section].length);assert.deepEqual(d.warnings,[]);
+    const d=await api.dashboard();assert.equal(d.role,role);assert.ok(d.sections[section].length);assert.deepEqual(d.warnings,[]);if(role==="PARENT")assert.equal(d.sections.results[0].percentage,"80.00");
   }
 });
 test('review query requires syllabus/student IDs and override performs re-auth first',async()=>{

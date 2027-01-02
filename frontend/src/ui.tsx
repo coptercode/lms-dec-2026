@@ -15,7 +15,7 @@ export function DataTable({ rows, search }: { rows: Row[]; search: string }) {
   return (
     <div className="overflow-x-auto"><table className="w-full text-left">
       <thead><tr>{columns.map((c) => <th key={c} className="border-b-2 border-violet p-2"><button className="cursor-pointer font-bold" onClick={() => setSort(c)}>{label(c)}</button></th>)}</tr></thead>
-      <tbody>{shown.map((r, i) => <tr key={i} className="hover:bg-violet/10">{columns.map((c) => <td key={c} className="border-b border-violet/20 p-2">{String(r[c] ?? "—")}</td>)}</tr>)}</tbody>
+      <tbody>{shown.map((r, i) => <tr key={i} className="hover:bg-violet/10">{columns.map((c) => <td key={c} className="border-b border-violet/20 p-2">{typeof r[c]==="string"&&/^\d{4}-\d{2}-\d{2}T/.test(String(r[c]))&&!Number.isNaN(Date.parse(String(r[c])))?new Date(String(r[c])).toLocaleString():String(r[c] ?? "—")}</td>)}</tr>)}</tbody>
     </table></div>
   );
 }

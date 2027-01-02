@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { request, requestFile, type Dashboard } from "../api";
+import { allPages, request, requestFile, type Dashboard } from "../api";
 import { ErrorText, Records, download, record, rows, safeLink, type Dict } from "./Workspace";
 
 function useLoad(path:string) {
@@ -61,7 +61,269 @@ function AssignmentDetail({assignment:a}:{assignment:Dict}) {
 function Calendar(){const l=useLoad("/calendar/events");return <div className="space-y-3"><ErrorText text={l.error}/>{l.loading?<p>Loading calendar…</p>:!rows(l.value,"events").length?<p className="card">No scheduled events.</p>:rows(l.value,"events").map(e=><div key={e.id} className="card flex flex-wrap items-center gap-4"><div className="ws-date"><b>{new Date(e.startAt).toLocaleDateString(undefined,{day:"numeric"})}</b><span>{new Date(e.startAt).toLocaleDateString(undefined,{month:"short"})}</span></div><div className="flex-1"><h3 className="font-semibold">{e.title}</h3><p>{e.subtitle}</p><p className="text-sm text-slate-500">{new Date(e.startAt).toLocaleString()}</p></div><span className="ws-chip">{String(e.type).replaceAll("_"," ")}</span>{e.type==="LIVE_CLASS"&&safeLink(e.meetingUrl)&&<a className="btn" href={safeLink(e.meetingUrl)} target="_blank" rel="noreferrer">Open meeting</a>}</div>)}</div>}
 function Messages(){return <BrowserList path="/communication/channels" detail={r=><Channel channel={r}/>}/>;}
 function Channel({channel}:{channel:Dict}){const path="/communication/channels/"+encodeURIComponent(channel.id)+"/messages",l=useLoad(path);return <div className="space-y-3"><div className="card"><h2 className="font-display text-xl">{channel.title??channel.name??channel.type}</h2><p>Messages are moderated by the school before they become visible to others.</p></div><ErrorText text={l.error}/><button className="ws-secondary" onClick={l.reload}>Refresh messages</button>{rows(l.value,"messages").map(m=><article key={m.id} className="card"><b>{m.sender?.fullName??m.author?.fullName??"Channel message"}</b><p className="whitespace-pre-wrap">{m.body}</p><span className="ws-chip">{m.status??m.moderationStatus}</span></article>)}<TextAction title="Send a message" placeholder="Write to this channel" submit={async body=>{await request(path,"POST",{body});l.reload()}}/></div>}
-function Tutor(){const [topic,setTopic]=useState(""),[question,setQuestion]=useState(""),[reply,setReply]=useState<unknown>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);const plan=useLoad("/ai/assistant/study-plan");const [choosing,setChoosing]=useState(false),[version,setVersion]=useState("");const syllabi=useLoad("/curriculum/syllabi?page=1&pageSize=100");return <div className="space-y-4"><form className="card space-y-3" onSubmit={async e=>{e.preventDefault();setBusy(true);setError("");try{setReply(await request("/ai/tutor/ask","POST",{topicKey:topic,question}));setQuestion("")}catch(e){setError((e as Error).message)}finally{setBusy(false)}}}><h2 className="font-display text-xl">Curriculum tutor</h2><p>Choose an unlocked topic to ask a question.</p><button type="button" className="ws-secondary" onClick={()=>setChoosing(v=>!v)}>{topic?"Change selected topic":"Choose topic"}</button>{choosing&&<><ErrorText text={syllabi.error}/><select className="field" value={version} onChange={e=>setVersion(e.target.value)}><option value="">Choose subject</option>{rows(syllabi.value).map(r=><option key={r.id} value={r.id}>{r.title??r.subjectName??"Subject"}</option>)}</select>{version&&<SyllabusTopics id={version} onSelect={t=>{setTopic(t.topicKey);setChoosing(false)}}/>}</>}<label>Question<textarea className="field py-2" rows={4} required minLength={2} maxLength={2000} value={question} onChange={e=>setQuestion(e.target.value)}/></label><ErrorText text={error}/><button className="btn" disabled={busy||!topic}>{busy?"Asking…":"Ask tutor"}</button></form>{reply!==undefined&&<Records value={reply}/>}<h2 className="font-display text-xl">Study plan</h2><ErrorText text={plan.error}/>{plan.loading?<p>Loading study plan…</p>:<Records value={plan.value}/>}</div>}
+function TutorAnswer({value}:{value:unknown}) {
+  const outer = record(value);
+  const message = record(outer.message ?? outer);
+  const answer = typeof message.reply === "string"
+    ? message.reply
+    : "No explanation was returned. Please try again.";
+
+  const citations = rows(message.citationsJson);
+
+  return (
+    <div className="space-y-4">
+      <div className="whitespace-pre-wrap break-words leading-relaxed text-slate-700">
+        {answer.split(/(\*\*[^*\n]+\*\*)/g).map((part,i)=>
+          part.startsWith("**") && part.endsWith("**")
+            ? <strong key={i}>{part.slice(2,-2)}</strong>
+            : <span key={i}>{part}</span>
+        )}
+      </div>
+
+      {message.blockedReason && (
+        <div role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          This request could not be answered safely.
+          Please ask your teacher for assistance.
+        </div>
+      )}
+
+      {message.uncertain && (
+        <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          The tutor is uncertain about this explanation.
+          Please verify it with your lesson or teacher.
+        </div>
+      )}
+
+      {citations.length > 0 && (
+        <div className="border-t border-slate-200 pt-3 space-y-2">
+          <h4 className="text-sm font-semibold text-slate-600">
+            Learning sources
+          </h4>
+          {citations.map((source,i)=>(
+            <div key={i} className="rounded-xl border border-slate-200 bg-white p-3">
+              <p className="font-medium text-sm">
+                {String(source.title ?? "Curriculum material")}
+              </p>
+              <p className="text-xs text-slate-500">
+                {source.sourceType === "LESSON" ? "Lesson" : "Learning resource"}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <p className="text-xs text-slate-500">
+        AI-generated explanation. Verify important information with your teacher.
+      </p>
+    </div>
+  );
+}
+
+function Tutor() {
+  const [topic,setTopic] = useState("");
+  const [topicTitle,setTopicTitle] = useState("");
+  const [question,setQuestion] = useState("");
+  const [error,setError] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [choosing,setChoosing] = useState(false);
+  const [version,setVersion] = useState("");
+  const [conversation,setConversation] = useState<
+    {question:string;response:unknown}[]
+  >([]);
+  const [pending,setPending] = useState("");
+
+  const plan = useLoad("/ai/assistant/study-plan");
+  const syllabi = useLoad("/curriculum/syllabi?page=1&pageSize=100");
+  const bottom = useRef<HTMLDivElement>(null);
+
+  useEffect(()=>{
+    bottom.current?.scrollIntoView({block:"nearest"});
+  },[conversation,pending]);
+
+  async function ask(e:FormEvent) {
+    e.preventDefault();
+    const text = question.trim();
+    if(busy || !topic || text.length < 2) return;
+
+    setBusy(true);
+    setError("");
+    setPending(text);
+
+    try {
+      const response = await request("/ai/tutor/ask","POST",{
+        topicKey:topic,
+        question:text
+      });
+
+      setConversation(previous=>[
+        ...previous,
+        {question:text,response}
+      ]);
+
+      setQuestion("");
+    } catch(e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+      setPending("");
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <section className="card space-y-4">
+        <div className="rounded-2xl bg-teal-900 p-5 text-white">
+          <p className="text-xs uppercase tracking-widest text-teal-200">
+            LearnSphere AI
+          </p>
+          <h2 className="font-display text-2xl font-semibold mt-1">
+            Your personal learning tutor
+          </h2>
+          <p className="mt-2 text-sm text-teal-100">
+            Explore concepts, clarify doubts and learn at your own pace.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
+          <div>
+            <p className="text-xs font-semibold uppercase text-slate-500">
+              Current learning topic
+            </p>
+            <p className="font-semibold text-teal-900">
+              {topicTitle || "No topic selected"}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="ws-secondary"
+            disabled={busy}
+            onClick={()=>setChoosing(v=>!v)}
+          >
+            {topic ? "Change topic" : "Choose topic"}
+          </button>
+        </div>
+
+        {choosing && (
+          <div className="space-y-3">
+            <ErrorText text={syllabi.error}/>
+            <select
+              className="field"
+              value={version}
+              disabled={busy}
+              onChange={e=>setVersion(e.target.value)}
+            >
+              <option value="">Choose subject</option>
+              {rows(syllabi.value).map(r=>(
+                <option key={r.id} value={r.id}>
+                  {r.title ?? r.subjectName ?? "Subject"}
+                </option>
+              ))}
+            </select>
+
+            {version && (
+              <SyllabusTopics id={version} onSelect={t=>{
+                if(busy) return;
+                if(topic !== t.topicKey) {
+                  setConversation([]);
+                  setQuestion("");
+                  setError("");
+                }
+                setTopic(t.topicKey);
+                setTopicTitle(String(t.title ?? "Selected topic"));
+                setChoosing(false);
+              }}/>
+            )}
+          </div>
+        )}
+
+        <div className="min-h-48 max-h-[560px] overflow-y-auto space-y-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          {!conversation.length && !pending && (
+            <div className="py-8 text-center space-y-2">
+              <h3 className="font-display text-xl text-teal-900">
+                What would you like to learn today?
+              </h3>
+              <p className="text-sm text-slate-500">
+                Choose an unlocked topic and ask your first question.
+              </p>
+            </div>
+          )}
+
+          {conversation.map((turn,i)=>(
+            <div key={i} className="space-y-3">
+              <div className="flex justify-end">
+                <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-teal-800 px-4 py-3 text-white whitespace-pre-wrap break-words">
+                  {turn.question}
+                </div>
+              </div>
+
+              <article className="rounded-2xl rounded-tl-sm border border-slate-200 bg-white p-4">
+                <h3 className="mb-3 text-sm font-semibold text-teal-800">
+                  LearnSphere Tutor
+                </h3>
+                <TutorAnswer value={turn.response}/>
+              </article>
+            </div>
+          ))}
+
+          {pending && (
+            <div className="space-y-3">
+              <div className="flex justify-end">
+                <div className="max-w-[85%] rounded-2xl bg-teal-800 px-4 py-3 text-white break-words whitespace-pre-wrap">
+                  {pending}
+                </div>
+              </div>
+              <div role="status" className="rounded-xl bg-white p-4 text-sm text-teal-800">
+                Preparing your explanation...
+              </div>
+            </div>
+          )}
+
+          <div ref={bottom}/>
+        </div>
+
+        <form className="space-y-3" onSubmit={ask}>
+          <label className="block text-sm font-semibold">
+            Ask your tutor
+            <textarea
+              className="field mt-2 py-3"
+              rows={3}
+              required
+              minLength={2}
+              maxLength={2000}
+              disabled={busy || !topic}
+              placeholder="Explain a concept, give an example or clarify a doubt..."
+              value={question}
+              onChange={e=>setQuestion(e.target.value)}
+            />
+          </label>
+
+          <ErrorText text={error}/>
+
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs text-slate-500">
+              {question.length}/2000 characters
+            </span>
+            <button
+              className="btn"
+              disabled={busy || !topic || question.trim().length < 2}
+            >
+              {busy ? "Thinking..." : "Ask tutor"}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="font-display text-xl">Your study plan</h2>
+        <ErrorText text={plan.error}/>
+        {plan.loading
+          ? <p>Loading study plan...</p>
+          : <Records value={plan.value}/>
+        }
+      </section>
+    </div>
+  );
+}
 function Guardian(){const l=useLoad("/guardian-links/learners");const [id,setId]=useState("");const [summary,setSummary]=useState<unknown>(),[error,setError]=useState("");return <div className="space-y-3"><ErrorText text={l.error||error}/><List items={rows(l.value,"learners","items").map(r=>({...r,id:r.student?.id??r.studentUserId,name:r.student?.fullName??r.fullName}))} select={r=>{setId(r.id);setSummary(undefined)}}/>{id&&<div className="card flex gap-2 flex-wrap">{[["Overview","/dashboards/parent/"],["Video","/video-learning/parent/","/summary"],["Library","/library/parent/","/summary"],["Exams","/examinations/parent/","/summary"],["Course progress","/course-completion/parent/","/overview"],["Attendance","/attendance/students/"]].map(([name,path,suffix])=><button className="ws-secondary" key={name} onClick={async()=>{try{setError("");setSummary(await request(path+encodeURIComponent(id)+(suffix??"")))}catch(e){setError((e as Error).message)}}}>{name}</button>)}</div>}<Records value={summary}/></div>}
 
 function Exams(){const l=useLoad("/examinations/exams"),mine=useLoad("/examinations/sessions/mine");const [session,setSession]=useState<Dict>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
@@ -82,7 +344,7 @@ function ExamSession({payload,onChange}:{payload:Dict;onChange:(v:Dict)=>void}){
   {exam.instructions&&<p className="card">{exam.instructions}</p>}{questions.map((q,i)=><article className="card space-y-3" key={q.id}><div className="flex justify-between gap-2"><h3 className="font-semibold">{i+1}. {q.questionText}</h3><span>{q.marks} marks</span></div>{safeLink(q.imageUrl)&&<img src={safeLink(q.imageUrl)} alt="Question illustration" className="max-h-48"/>}{active?<>{(q.options??[]).length?(q.options as string[]).map((option,j)=><label className="ws-answer" key={j}><input type={q.questionType==="MULTIPLE_MCQ"?"checkbox":"radio"} name={q.id} checked={q.questionType==="MULTIPLE_MCQ"?(Array.isArray(answers[q.id])&&answers[q.id].includes(option)):answers[q.id]===option} onChange={e=>setAnswers(a=>({...a,[q.id]:q.questionType==="MULTIPLE_MCQ"?(e.target.checked?[...(Array.isArray(a[q.id])?a[q.id]:[]),option]:(Array.isArray(a[q.id])?a[q.id]:[]).filter((x:string)=>x!==option)):option}))}/>{option}</label>):<textarea className="field py-2" value={String(answers[q.id]??"")} onChange={e=>setAnswers(a=>({...a,[q.id]:e.target.value}))} placeholder="Your answer" rows={3}/>}<label className="flex gap-2"><input type="checkbox" checked={Boolean(flags[q.id])} onChange={e=>setFlags(f=>({...f,[q.id]:e.target.checked}))}/>Flag for review</label></>:<><p>Your answer: {Array.isArray(answers[q.id])?answers[q.id].join(", "):String(answers[q.id]??"Not answered")}</p>{revealed&&q.correctAnswer!==undefined&&<p className="text-teal-800">Answer: {JSON.stringify(q.correctAnswer)} {q.explanation}</p>}</>}</article>)}{active&&<button className="ws-secondary" onClick={()=>void save()}>Save answers now</button>}</div>
 }
 export function LearnerExperience({module,data}:{module:string;data:Dashboard}){
-  switch(module){case "subjects":return <Subjects/>;case "learning":return <TopicExplorer/>;case "video-learning":return <Videos/>;case "library":return <Library/>;case "course-completion":return <CourseTasks/>;case "assignments":return <Assignments/>;case "calendar":return <Calendar/>;case "communication":return <Messages/>;case "ai":return <Tutor/>;case "examinations":return <Exams/>;case "guardian-links":return <Guardian/>;default:return <p className="card">Select an action to continue. {data.name}</p>}
+  switch(module){case "subjects":return data.role==="TEACHER"?<TeacherSubjects/>:<Subjects/>;case "learning":return <TopicExplorer/>;case "video-learning":return <Videos/>;case "library":return <Library/>;case "course-completion":return <CourseTasks/>;case "assignments":return <Assignments/>;case "calendar":return <Calendar/>;case "communication":return <Messages/>;case "ai":return <Tutor/>;case "examinations":return <Exams/>;case "guardian-links":return <ParentChildren/>;default:return <p className="card">Select an action to continue. {data.name}</p>}
 }
 
 function TopicExplorer(){
@@ -106,4 +368,29 @@ function TopicPackage({topic}:{topic:Dict}){
   const key=encodeURIComponent(topic.topicKey),l=useLoad("/learning/topics/"+key+"/package"),d=record(l.value),p=record(d.progress),[error,setError]=useState(""),[status,setStatus]=useState("");
   async function open(id:string){try{const v=record(await request("/learning/resources/"+encodeURIComponent(id)+"/download-url"));if(v.external&&safeLink(v.url))window.open(v.url,"_blank","noopener,noreferrer");else if(/^\/api\/v1\/learning\/downloads\/[^/?#]+$/.test(v.downloadUrl))download(await requestFile(v.downloadUrl.replace("/api/v1","")),"learning-resource");else throw Error("No authorized download URL returned.")}catch(e){setError((e as Error).message)}}
   return <div className="space-y-3"><ErrorText text={l.error||error}/><div className="card"><h2 className="font-display text-xl">{topic.title}</h2><p>{topic.objectives}</p></div>{!l.loading&&!l.error&&<><h3 className="font-semibold">Lessons</h3>{rows(d,"lessons").map(v=><article key={v.id} className="card"><h3 className="font-semibold">{v.title}</h3><Records value={v}/></article>)}<h3 className="font-semibold">Resources</h3>{rows(d,"resources").map(r=><div key={r.id} className="card flex flex-wrap items-center gap-3"><b className="flex-1">{r.title}</b><button className="btn" onClick={()=>void open(r.id)}>Open resource</button></div>)}<div className="card"><button className="btn" onClick={async()=>{try{await request("/learning/progress/"+key,"PUT",{notesViewed:true,videoPositionSeconds:Number(p.videoPositionSeconds??0),...(p.videoDurationSeconds?{videoDurationSeconds:Number(p.videoDurationSeconds)}:{}),videoCompleted:Boolean(p.videoCompleted)});setStatus("Notes marked viewed.");l.reload()}catch(e){setError((e as Error).message)}}}>Mark notes viewed</button><span className="ml-2">{status}</span></div><TextAction title="Bookmark topic" placeholder="Bookmark name" submit={async label=>{await request("/learning/bookmarks","POST",{topicKey:topic.topicKey,label});l.reload()}}/><TextAction title="Topic notes" placeholder="Write your own study note" submit={async content=>{await request("/learning/notes","POST",{topicKey:topic.topicKey,content});l.reload()}}/><details className="card"><summary>Saved topic notes and bookmarks</summary><Records value={{notes:d.notes,bookmarks:d.bookmarks}}/></details></>}</div>
+}
+
+function TeacherSubjects(){
+ const l=useLoad("/curriculum/teacher-allocations?status=ACTIVE&limit=100");
+ const [selected,setSelected]=useState<Dict>();
+ return <div className="space-y-3"><ErrorText text={l.error}/>{l.loading?<p role="status" className="card">Loading allocated subjects…</p>:l.error?<button className="btn" onClick={l.reload}>Retry</button>:selected?<><button className="ws-link" onClick={()=>setSelected(undefined)}>← My subjects</button><TeacherCurriculum allocation={selected}/></>:<List items={rows(l.value).map(a=>({...a,title:a.subject?.name??"Allocated subject",description:a.section?.name??"Allocated section"}))} select={setSelected} empty="No active teaching allocations."/>}</div>;
+}
+function TeacherCurriculum({allocation:a}:{allocation:Dict}){
+ const l=useLoad("/curriculum/syllabi?status=PUBLISHED&pageSize=100&subjectId="+encodeURIComponent(a.subjectId));
+ const [selected,setSelected]=useState<Dict>();
+ return <div className="space-y-3"><h2 className="font-display text-xl">{a.subject?.name} · {a.section?.name}</h2><p>Choose the syllabus matching your allocated class and board.</p><ErrorText text={l.error}/>{l.loading?<p role="status">Loading syllabi…</p>:l.error?<button className="btn" onClick={l.reload}>Retry</button>:selected?<><button className="ws-link" onClick={()=>setSelected(undefined)}>← Syllabi</button><TeacherTopics id={selected.id}/></>:<List items={rows(l.value).map(v=>({...v,description:[v.class?.name,v.board?.name,v.academicYearLabel].filter(Boolean).join(" · ")}))} select={setSelected}/>}</div>;
+}
+function TeacherTopics({id}:{id:string}){
+ const l=useLoad("/curriculum/syllabi/"+encodeURIComponent(id));const d=record(record(l.value).syllabus);
+ return <div className="space-y-3"><ErrorText text={l.error}/>{l.loading?<p role="status">Loading chapters…</p>:l.error?<button className="btn" onClick={l.reload}>Retry</button>:rows(d,"units").map(u=><section className="card space-y-3" key={u.id}><h3 className="font-semibold">{u.title}</h3>{rows(u,"chapters").map(c=><div key={c.id}><h4 className="font-semibold">{c.title}</h4><ul className="list-disc pl-5">{rows(c,"topics").map(t=><li key={t.topicKey}>{t.title}</li>)}</ul></div>)}</section>)}</div>;
+}
+function ParentChildren(){
+ const l=useLoad("/guardian-links/learners"),[id,setId]=useState("");const children=rows(l.value,"items","learners");const selected=children.find(c=>c.student?.id===id)??children[0];
+ return <div className="space-y-3"><ErrorText text={l.error}/>{l.loading?<p role="status">Loading linked children…</p>:l.error?<button className="btn" onClick={l.reload}>Retry</button>:!selected?<p className="card">No linked learners available.</p>:<><label className="ws-field">Child<select className="field" value={selected.student?.id} onChange={e=>setId(e.target.value)}>{children.map(c=><option key={c.student?.id} value={c.student?.id}>{c.student?.fullName}</option>)}</select></label><ParentRecords key={selected.student?.id} id={selected.student?.id}/></>}</div>;
+}
+function ParentRecords({id}:{id:string}){
+ const l=useLoad("/dashboards/parent/"+encodeURIComponent(id));const d=record(l.value);const [names,setNames]=useState<Record<string,string>>({});
+ useEffect(()=>{let active=true;allPages<Dict>("/curriculum/syllabi").then(async versions=>{const result:Record<string,string>={};for(const v of versions){const detail=record(record(await request("/curriculum/syllabi/"+encodeURIComponent(v.id))).syllabus);for(const u of rows(detail,"units"))for(const c of rows(u,"chapters"))result[c.id]=c.title;}if(active)setNames(result)}).catch(()=>{});return()=>{active=false}},[id]);
+ if(l.loading)return <p role="status" className="card">Loading academic records…</p>;if(l.error)return <div className="card"><ErrorText text={l.error}/><button className="btn" onClick={l.reload}>Retry</button></div>;
+ return <div className="space-y-3"><section className="card"><h3 className="font-semibold">Released assessment results</h3>{rows(d,"publishedAssessmentResults").length?rows(d,"publishedAssessmentResults").map((r,i)=><div className="border-t py-3" key={i}><b>{r.title}</b><p>{r.earnedMarks} / {r.maxMarks} marks · {r.percentage}% · Attempt {r.attemptNumber}</p></div>):<p>No released assessment results available.</p>}</section><section className="card"><h3 className="font-semibold">Attendance</h3><Records value={d.attendanceSummary}/></section><section className="card"><h3 className="font-semibold">Chapter progress</h3>{rows(d,"chapterUnlocks").map((c,i)=><p key={i}>{names[c.chapterId]??"Chapter name unavailable"} · {String(c.state).replaceAll("_"," ")}</p>)}</section><section className="card"><h3 className="font-semibold">Published teacher feedback</h3>{rows(d,"publishedAssignmentFeedback").length?rows(d,"publishedAssignmentFeedback").map((f,i)=><div key={i} className="border-t py-2"><p>{f.feedback??"No written feedback"}</p><p>Marks: {f.earnedMarks??"Not available"}</p></div>):<p>No published feedback yet.</p>}</section></div>;
 }
