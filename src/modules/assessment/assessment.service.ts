@@ -68,8 +68,10 @@ async function getActivePolicy(client: PrismaClient | Tx, schoolId: string) {
   });
   if (existing) return existing;
 
-  return client.progressionPolicy.create({
-    data: {
+  // Concurrent requests may initialize the same default policy.
+  // PostgreSQL skips conflicting inserts without aborting the transaction.
+  await client.progressionPolicy.createMany({
+    data: [{
       schoolId,
       versionNumber: 1,
       isActive: true,
@@ -81,8 +83,20 @@ async function getActivePolicy(client: PrismaClient | Tx, schoolId: string) {
       zeroRequiredTestsBlocksAutoUnlock: true,
       keepUnlockOnLowerRetake: true,
       requireCoordinatorApprovalForOverride: true,
-    },
+    }],
+    skipDuplicates: true,
   });
+
+  const active = await client.progressionPolicy.findFirst({
+    where: { schoolId, isActive: true },
+    orderBy: { versionNumber: 'desc' },
+  });
+
+  if (!active) {
+    throw new ConflictError('No active progression policy is configured');
+  }
+
+  return active;
 }
 
 /**
